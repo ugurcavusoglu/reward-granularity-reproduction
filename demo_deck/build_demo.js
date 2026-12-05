@@ -76,6 +76,28 @@ function callout(slide, x, y, w, h, fill, head, body, dark = true) {
        paraSpaceAfter: 4 });
 }
 
+// Example card: a real model answer with the failing line in red and a one-line diagnosis.
+// o = { tag, color, q, lines: [{ t, bad }], head, body, qh, lh }
+function exampleCard(slide, x, y, w, h, o) {
+  const qh = o.qh || 0.62, lh = o.lh || 0.72;
+  slide.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: HEX.panel }, line: { color: HEX.panel },
+    objectName: "example " + o.tag.slice(0, 24) });
+  slide.addText(o.tag, { x: x + 0.15, y: y + 0.08, w: w - 0.3, h: 0.3, fontSize: 12, bold: true, color: o.color,
+    margin: 0, valign: "middle", isTextBox: true });
+  slide.addText([{ text: "Q  ", options: { bold: true } }, { text: o.q }], { x: x + 0.15, y: y + 0.42, w: w - 0.3,
+    h: qh, fontSize: 11, color: HEX.text, margin: 0, valign: "top", isTextBox: true });
+  const ly = y + 0.42 + qh + 0.04;
+  slide.addShape(pres.shapes.RECTANGLE, { x: x + 0.15, y: ly, w: w - 0.3, h: lh, fill: { color: HEX.white },
+    line: { color: HEX.grid, width: 0.75 } });
+  slide.addText(o.lines.map((l, i) => ({ text: l.t, options: { color: l.bad ? HEX.red : HEX.text, bold: !!l.bad,
+    breakLine: i < o.lines.length - 1 } })), { x: x + 0.25, y: ly + 0.02, w: w - 0.5, h: lh - 0.04,
+    fontFace: "Courier New", fontSize: 10, valign: "middle", margin: 0, isTextBox: true });
+  const vy = ly + lh + 0.06;
+  slide.addText([{ text: o.head + "  ", options: { bold: true, color: o.color } }, { text: o.body }],
+    { x: x + 0.15, y: vy, w: w - 0.3, h: y + h - vy - 0.06, fontSize: 11, color: HEX.text, margin: 0,
+      valign: "top", isTextBox: true });
+}
+
 const chartBase = () => ({
   catAxisLabelColor: HEX.text, valAxisLabelColor: HEX.gray, catAxisLabelFontSize: 11, valAxisLabelFontSize: 10,
   catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", dataLabelFontFace: "+mn-lt",
@@ -223,6 +245,32 @@ const chartBase = () => ({
   s.addNotes("The paper argues process rewards help on harder, longer problems. On final-answer accuracy we see the opposite: outcome is ahead at every difficulty level, by the most on hard questions, though that group is small.");
 }
 
+// ---------------- Slide 6: English examples ----------------
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  header(s, 5, "English: two right, two wrong",
+    "Real answers of the process model (λ = 1) on GSM8K test questions · top: strengths · bottom: typical failures (failing line in red)");
+  const W = 6.0, H = 2.45, X2 = 6.78, Y1 = 1.55, Y2 = 4.12;
+  exampleCard(s, 0.55, Y1, W, H, { tag: "✓ Clean multi-step solution · #36", color: HEX.green,
+    q: "Terry eats 2 yogurts a day. They are currently on sale at 4 yogurts for $5.00. How much does he spend on yogurt over 30 days?",
+    lines: [{ t: "2 × 30 = 60 yogurts" }, { t: "60 / 4 = 15 packs" }, { t: "15 × 5 = 75   → \\boxed{75}" }],
+    head: "All 3 reference steps found:", body: "accuracy 1, process reward 1.0." });
+  exampleCard(s, X2, Y1, W, H, { tag: "✓ Right, by its own route · #66", color: HEX.green,
+    q: "Four schools each send a girls' and a boys' basketball team of 5 players, and a coach for each team. In total, how many people have all of the schools sent?",
+    lines: [{ t: "players: 4 × (5 + 5) = 40" }, { t: "coaches: 4 × 2 = 8" }, { t: "40 + 8 = 48   → \\boxed{48}" }],
+    head: "Correct (48), but process reward only 0.2:", body: "a valid route that differs from the reference steps gets little credit." });
+  exampleCard(s, 0.55, Y2, W, H, { tag: "✗ Misreads the question · #436", color: HEX.red,
+    q: "Rory makes a cake that weighs 20 ounces. She cuts into 8 pieces. Rory and her mom each have a piece. How much does the remaining cake weigh?",
+    lines: [{ t: "total number of pieces is 8 + 8 = 16", bad: true }, { t: "20 − (8 × 8) = 20 − 64 = −44 ounces", bad: true }],
+    head: "Pieces and ounces mixed up;", body: "a negative weight is accepted. Correct: 15." });
+  exampleCard(s, X2, Y2, W, H, { tag: "✗ Drops a fact, flips the relation · #1188", color: HEX.red,
+    q: "Digimon had its 20th anniversary. When it came out John was twice as old as Jim. If John is 28 now how old is Jim?",
+    lines: [{ t: "John is twice as old as Jim, so" }, { t: "Jim is 2 × 28 = 56 years old", bad: true }],
+    head: "Ignores \"20 years ago\" and doubles the wrong person:", body: "Jim ends up older than John. Correct: 24." });
+  note(s, "Greedy decoding, up to 1,024 tokens; questions and answers shortened to the relevant lines (#66 question paraphrased). Labels are ours, from reading the answers.");
+  s.addNotes("Strengths first: the model writes clear multi-step solutions, and sometimes finds its own valid route. But look at #66: the answer is right, yet the process reward is only 0.2, because its intermediate numbers differ from the reference solution. Then two typical failures: fluent steps that misread the question, or drop a fact and flip a relation. Another one we saw: #679 sets up a ratio as 36/36 instead of 36/6.");
+}
+
 // ---------------- Turkish section (only with INCLUDE_TR=1) ----------------
 const TR_LABELS = ["Base (no RL)", "Process", "Hybrid 0.9", "Hybrid 0.5", "Hybrid 0.1", "Outcome"];
 const EN_ALL = [BASE_ACC, ...ACC.slice(0, 4), ACC[4]];
@@ -231,7 +279,7 @@ const TR_ALL = [2.58, 3.94, 4.62, 4.78, 4.32, 4.78];
 const TR_TRAIN = process.env.TR_TRAIN ? JSON.parse(require("fs").readFileSync(process.env.TR_TRAIN, "utf8")) : null;
 if (process.env.INCLUDE_TR === "1") {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 5, "Turkish: the same models collapse",
+  header(s, 6, "Turkish: the same models collapse",
     "Same 1,319 questions in Turkish (NovusResearch/gsm8k-Translated-TR) · scored against the English answers");
   s.addChart(pres.charts.BAR, [
     { name: "English", labels: TR_LABELS, values: EN_ALL },
@@ -249,9 +297,34 @@ if (process.env.INCLUDE_TR === "1") {
   note(s, 'Turkish prompt: question + "Adım adım düşün ve son cevabı #### işaretinden sonra yaz." Greedy, 1,024 tokens. Answers scored with the English ground truth.');
   s.addNotes("We asked the same models the same questions in Turkish. Accuracy drops from about 50% to about 4%. The untrained base model is just as bad, so this is not damage from RL: a 0.5B model trained on English math simply cannot do Turkish math.");
 
+  // Turkish examples: what the 4% looks like
+  const e = pres.addSlide({ masterName: "CONTENT" });
+  header(e, 7, "Turkish: two right, two wrong",
+    "Real answers of the same process model to the Turkish questions · top: the rare right answers · bottom: the usual failures");
+  const W = 6.0, H = 2.45, X2 = 6.78, Y1 = 1.55, Y2 = 4.12;
+  exampleCard(e, 0.55, Y1, W, H, { tag: "✓ Fluent Turkish, every step right · #251", color: HEX.green,
+    q: "Travis'in tabletinde 61 uygulama vardı. Artık kullanmadığı 9 uygulamayı sildi ve 18 uygulama daha indirdi. Şu anda tabletinde kaç uygulama var?",
+    lines: [{ t: "Yani, 61 - 9 = 52 uygulama var." }, { t: "Yani, 52 + 18 = 70 uygulama var." }],
+    head: "Accuracy 1, process reward 1.0:", body: "on short, two-step questions the model can work in Turkish." });
+  exampleCard(e, X2, Y1, W, H, { tag: "✓? Right answer, wrong reasoning · #337", color: HEX.orange,
+    q: "Luke 2 sosisli yedi. Thomas, Luke'tan üç kat daha fazla yedi. John, Thomas'ın yediğinin yarısını yedi. John, Luke'tan kaç tane fazla yemiştir?",
+    lines: [{ t: "Luke + Thomas + John = 20", bad: true }, { t: "20 - (3 + 6) = 11 ... 12 - 11 = 1", bad: true }],
+    head: "Final answer 1 is correct by luck:", body: "an outcome-only reward would score it 1. Process reward 0.63." });
+  exampleCard(e, 0.55, Y2, W, H, { tag: "✗ Loops until the token limit · #3", color: HEX.red,
+    q: "James haftada 3 kez 3 sprint koşmaya karar verir. Her sprintte 60 metre koşuyor. Haftada toplam kaç metre koşuyor?",
+    lines: [{ t: "- Bir sprint teki 60 metre koşuyor.", bad: true }, { t: "- Bir sprint teki 60 metre koşuyor.", bad: true },
+            { t: "  ... repeated until 1,024 tokens, no answer", bad: true }],
+    head: "Same model, same question in English: 540 ✓.", body: "759 of 1,319 Turkish answers hit the limit (13 in English)." });
+  exampleCard(e, X2, Y2, W, H, { tag: "✗ Switches to English, misreads · #1", color: HEX.red,
+    q: "Bir cübbe için 2 bolt mavi elyaf ve bunun yarısı kadar beyaz elyaf gerekir. Toplamda kaç cıvata alır?",
+    lines: [{ t: "To determine the number of bolts needed" }, { t: "to make a cove ...  2 + 2 = 4", bad: true }],
+    head: "Answers in English, reads \"cübbe\" as \"cove\", drops \"half as much\":", body: "2 + 2 instead of 2 + 1. Correct: 3." });
+  note(e, "#337 question shortened. In #1 the dataset's translation itself turns \"bolt\" (of cloth) into \"cıvata\" (a screw): machine-translated data adds its own noise.");
+  e.addNotes("The few right answers in Turkish are short, two-step questions, like #251. #337 is worth a look: the final answer is right, but the steps are nonsense. An outcome-only reward would give it full credit; the process reward gives partial credit. Most failures look like #3: the model repeats one sentence until it runs out of tokens, although it solves the same question in English. In #1 it falls back to English and misreads the question; note the translation itself is imperfect here.");
+
   if (TR_TRAIN) {
     const t = pres.addSlide({ masterName: "CONTENT" });
-    header(t, 6, "Our Turkish GRPO run",
+    header(t, 8, "Our Turkish GRPO run",
       `Qwen2.5-0.5B · paper config (GRPO, process reward, 64 × 5 rollouts, lr 1e-6, KL 0.001) · Turkish train questions · ${TR_TRAIN.steps} optimizer steps on one L4`);
     t.addChart(pres.charts.LINE, [
       { name: "Process reward (training)", labels: TR_TRAIN.curve.map((r) => String(r[0])), values: TR_TRAIN.curve.map((r) => +(100 * r[1]).toFixed(1)) },

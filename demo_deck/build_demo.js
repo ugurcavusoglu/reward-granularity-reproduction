@@ -136,7 +136,7 @@ const chartBase = () => ({
     margin: 0, isTextBox: true });
   const kinds = [
     [HEX.teal, "Final-answer accuracy", "Each answer gets 1 if its final number is right, otherwise 0. Accuracy = % of answers that get 1."],
-    [HEX.orange, "Process reward (partial credit)", "Credit for each calculation result (number after \"=\") that matches the worked solution, 0 to 1; small penalty for long answers. The paper trains with this; we rebuilt it."],
+    [HEX.orange, "Process reward (partial credit)", "Share of the worked solution's calculation results that the answer also reaches (we read the number after the last \"=\" on each line), 0 to 1; small penalty for long answers. The paper trains with this; we rebuilt it."],
   ];
   kinds.forEach(([col, h, b], i) => {
     const y = 2.2 + i * 1.15;
@@ -152,8 +152,8 @@ const chartBase = () => ({
     { text: MODELS.join("  ·  "), options: { fontSize: 13, color: HEX.teal, bold: true, breakLine: true } },
     { text: "Mix 90/10 = trained with 90% process reward + 10% outcome reward, and so on.", options: { fontSize: 12, color: HEX.text } },
   ], { x: X + 0.2, y: 4.68, w: W - 0.4, h: 1.56, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 6 });
-  note(s, "* Hugging Face user palandyeanagha (likely the first author; not confirmed). Setup details: backup slide.");
-  s.addNotes("The paper claims that giving a small model credit for correct intermediate steps, the process reward, works better than rewarding only the final answer. We did not retrain anything. We took the five trained models that appear to be the authors' own, gave them the same 1,319 test questions, and scored every answer two ways: is the final answer right, and how much partial credit the process reward gives it. Then we compared with the paper's numbers.");
+  note(s, "* Published by Hugging Face user palandyeanagha; link to the paper's runs unverified. Setup details: backup slide.");
+  s.addNotes("The paper claims that giving a small model credit for correct intermediate steps, the process reward, works better than rewarding only the final answer. We did not retrain anything. We took five trained models published on Hugging Face and named for the paper's reward settings; their link to the paper's runs is unverified. We gave them the same 1,319 test questions, and scored every answer two ways: is the final answer right, and how much partial credit the process reward gives it. Then we compared with the paper's numbers.");
 }
 
 // ---------------- Slide 2: our accuracy vs the paper's ----------------
@@ -174,7 +174,7 @@ const chartBase = () => ({
   callout(s, 8.6, 4.71, 4.2, 1.38, HEX.panel, "Outcome only is closest to the paper",
     "53.4 vs 53.75. On our answers, its reward score equals its accuracy (right = 1, wrong = 0)", false);
   s.addText([
-    { text: "Right = the final number (in \\boxed{}, after ####, or else the last number) matches the reference answer (within 0.00001) · ±2.7 points = approximate 95% interval per teal bar.", options: { breakLine: true } },
+    { text: "Right = the final number (in \\boxed{}, after ####, or else the last number) matches the reference answer (differs by less than 0.00001) · ±2.7 points = approximate 95% interval per teal bar.", options: { breakLine: true } },
     { text: "Is our setup the cause? None of our checks closes the Process-only gap: ", options: { bold: true } },
     { text: "counting an answer right if the reference number appears anywhere in it (58.7); a second computer and software (Mac vs Colab, 4 models, within 1.5 points); answers cut off by the length limit (13 Process-only answers, at most +1 point); prompt format (Process only, Mac pilot, first 64 questions: plain prompt 32 right vs chat format 29). We cannot check whether these are the authors' exact models, or the paper's evaluation prompt and decoding." },
   ], { x: 0.55, y: 6.22, w: 12.2, h: 0.7, fontSize: 9, color: C.accent5, margin: 0, valign: "top", isTextBox: true,
@@ -215,8 +215,8 @@ const chartBase = () => ({
     "52.8 vs 49.3; but as in the paper, it stays below Outcome only");
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "The paper's own clues",
     "§5.1 calls them final-answer accuracy; §4.2 names a logged reward field. With one right/wrong per question, no count out of 1,319 gives 63.73%. Which scorer made the table?", false);
-  note(s, "* Our rebuild of the paper's reward (its Eq. 1) (the paper gives no code link): share of the reference solution's intermediate results found in the answer, ×0.95 (our choice) if the answer has > 1.5× as many parsed calculation results as the reference; mixes add accuracy, e.g. 0.9·partial credit + 0.1·accuracy. Green = within 2.2 points.");
-  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, the paper's numbers come back for three of the four process-weighted models; for outcome, reward and accuracy are the same thing. The paper is not consistent here: section 5.1 calls these numbers final-answer accuracy, but section 4.2 says accuracy is reported as the mean reward that VERL logs. And with one right or wrong per question, 63.73% of 1,319 would be 840.6 right answers, which is not a whole number. Our reward scores land within 2.2 points of the paper for three of the four process-trained models; Mix 10/90 does not fit, and our reward code is a reconstruction. So we leave it as a question: which scorer produced the paper's table?");
+  note(s, "* Our rebuild of the paper's reward (its Eq. 1) (the paper gives no code link): share of the reference solution's calculation results found in the answer, ×0.95 (our choice) if the answer has > 1.5× as many parsed calculation results as the reference; mixes add accuracy, e.g. 0.9·partial credit + 0.1·accuracy. Green = within 2.2 points.");
+  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, our scores land within 2.2 points of the paper's numbers for three of the four process-trained models; for Outcome only, reward and accuracy are the same thing on our answers. The paper describes its metric two ways: section 5.1 calls these numbers final-answer accuracy, while section 4.2 names a logged reward field, val-core/math/reward/mean@1. And with one right or wrong per question, 63.73% of 1,319 would be 840.6 right answers, which is not a whole number. Our reward scores land within 2.2 points of the paper for three of the four process-trained models; Mix 10/90 does not fit, and our reward code is a reconstruction. So we leave it as a question: which scorer produced the paper's table?");
 }
 
 // ---------------- Slide 4: English examples ----------------
@@ -361,7 +361,7 @@ if (WITH_TR) {
     "Base with chain of thought reaches 42.5%; process 48.3%, outcome 53.4%");
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Different setups",
     "The paper's base answered directly. In our run the base and all trained models got the same step-by-step instruction", false);
-  s.addNotes("The paper's base model answered directly, without writing steps; the paper does not state the evaluation prompt of its trained models, so its +30.6 compares different setups. In our run every model got the same instruction, and the two trained models shown score 5.8 to 10.9 points above our base. We cannot split the paper's +30.6 into prompt and RL. With the same prompt everywhere, the checkpoints score 5.8 to 10.9 points above our base.");
+  s.addNotes("The paper's base model answered directly, without writing steps; the paper does not state the evaluation prompt of its trained models, so we cannot tell how much of its +30.6 comes from the prompt. In our run every model got the same instruction, and the two trained models shown score 5.8 to 10.9 points above our base.");
 }
 
 // ---------------- Backup 2: by difficulty ----------------
@@ -408,8 +408,8 @@ if (WITH_TR) {
   s.addTable(rows, { x: 0.55, y: 1.65, w: 12.2, colW: [2.0, 4.8, 5.4], fontSize: 12, color: HEX.text,
     fontFace: "Calibri", valign: "middle", rowH: 0.56, border: { type: "solid", color: HEX.white, pt: 1 },
     fill: { color: HEX.panel }, objectName: "setup table" });
-  note(s, "* Hugging Face user palandyeanagha (likely the first author; not confirmed). Mix 90/10 = 0.9·process + 0.1·outcome (the paper's λ = 0.9), and so on.");
-  s.addNotes("We did not retrain. We took five public checkpoints that appear to be the authors' own (not confirmed), ran them on the same 1,319 GSM8K test questions with VERL's standard GSM8K instruction, and scored each answer two ways: final-answer accuracy, and our reconstruction of the reward the model was trained with.");
+  note(s, "* Published by Hugging Face user palandyeanagha; link to the paper's runs unverified. Mix 90/10 = 0.9·process + 0.1·outcome (the paper's λ = 0.9), and so on.");
+  s.addNotes("We did not retrain. We took five public checkpoints named for the paper's reward settings (link to the paper's runs unverified), ran them on the same 1,319 GSM8K test questions with VERL's standard GSM8K instruction, and scored each answer two ways: final-answer accuracy, and our reconstruction of the reward the model was trained with.");
 }
 
 (async () => {

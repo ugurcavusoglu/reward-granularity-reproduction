@@ -22,7 +22,9 @@ LAMBDA = {"outcome": 0.0, "process": 1.0, "hybrid09": 0.9, "hybrid05": 0.5, "hyb
 
 def main():
     # Heavy imports stay inside main(): vLLM may spawn processes that re-import this file.
+    import torch
     from datasets import load_dataset
+    from transformers import AutoTokenizer, TrainerCallback
     from transformers.trainer_utils import get_last_checkpoint
     from trl import GRPOConfig, GRPOTrainer
 
@@ -64,8 +66,16 @@ def main():
         logging_steps=1, save_strategy="steps", save_steps=100, save_total_limit=1,
         report_to="none", seed=42,
     )
+    class SaveEachEpoch(TrainerCallback):
+        """Keep a bf16 copy of the weights after every epoch (~1 GB each), so a 5-epoch run also gives 1..4."""
+        def on_epoch_end(self, args, state, control, model=None, **kwargs):
+            d = os.path.join(ckpt, f"epoch{round(state.epoch)}")
+            model.save_pretrained(d, state_dict={k: v.to(torch.bfloat16) for k, v in model.state_dict().items()})
+            AutoTokenizer.from_pretrained(a.model).save_pretrained(d)
+            print("saved", d, "at step", state.global_step, flush=True)
+
     trainer = GRPOTrainer(model=a.model, reward_funcs=[L.make_trl_reward(LAMBDA[a.reward]), L.accuracy_monitor],
-                          args=cfg, train_dataset=ds)
+                          args=cfg, train_dataset=ds, callbacks=[SaveEachEpoch()])
     last = get_last_checkpoint(ckpt) if os.path.isdir(ckpt) else None
     print("resuming from", last) if last else print("starting fresh")
     trainer.train(resume_from_checkpoint=last)

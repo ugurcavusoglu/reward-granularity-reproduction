@@ -2,17 +2,20 @@
 
 `G08_demo_our_check.pptx` / `.pdf`: our re-measurement for the demo part of our course presentation
 (8 December 2026), written for listeners who have not read the paper. It follows our topic's question (F5):
-"Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward?" Six slides, then three
-backup slides. The slides carry little text; the narration and caveats are in the speaker notes.
+"Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward?" Nine slides, in the
+order they are presented. The slides carry little text; the speaker notes are the spoken script.
 
 1. Our question: the course question, the two rewards, the paper's claim and what we ran
-2. The two rewards can disagree: two real answers (#66, #1128), each scored both ways
-3. Does GRPO help? The base model vs the five public checkpoints, same instruction, two-proportion z-tests
-4. Outcome or step? Our final-answer accuracy next to the paper's Table 2
-5. Rescoring brings 3 checkpoints closer to Table 2, and 63.73% is not a possible share of 1,319
-6. Our answer
+2. How we evaluated the checkpoints: the paper's setup next to ours
+3. The two rewards can disagree: two real answers (#66, #1128), each scored both ways
+4. Does GRPO help? The base model vs the five public checkpoints, same instruction, two-proportion z-tests
+5. Outcome or step? Our final-answer accuracy next to the paper's Table 2
+6. Accuracy by difficulty
+7. Could our setup explain the gap? Our checks
+8. Rescoring brings 3 checkpoints closer to Table 2, and 63.73% is not a possible share of 1,319
+9. Our answer
 
-Backup: is our setup the cause (our checks), accuracy by difficulty, and setup details. Reviews by a second
+Reviews by a second
 model (GPT Codex) checked the numbers, quotes and claims against the data and the paper before the final
 wording.
 

@@ -112,8 +112,8 @@ const chartBase = () => ({
 // ---------------- Slide 1: what we did ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "What we did",
-    "The paper's main claim: rewarding correct steps (process reward) beats rewarding only the final answer (outcome reward). We checked it ourselves.");
+  header(s, null, "Our question: does GRPO help a 0.5B model, and which reward?",
+    "Topic F5: Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward? The paper reports a roughly 10-point lead for step (process) reward. We tested public checkpoints.");
   const steps = [
     ["Took 5 trained models published online*", "Named for the paper's 5 reward settings (link to the paper's runs unverified); the same small model, Qwen2.5-0.5B"],
     ["Gave them the paper's 1,319 test questions", "GSM8K grade-school math word problems, same instruction, one answer per question"],
@@ -132,11 +132,11 @@ const chartBase = () => ({
   });
   // Right: the two scores and the five models
   const X = 6.9, W = 5.85;
-  s.addText("Two ways to score one answer", { x: X, y: 1.7, w: W, h: 0.4, fontSize: 15, bold: true, color: HEX.text,
+  s.addText("Two ways to score one answer (also the two rewards)", { x: X, y: 1.7, w: W, h: 0.4, fontSize: 15, bold: true, color: HEX.text,
     margin: 0, isTextBox: true });
   const kinds = [
-    [HEX.teal, "Final-answer accuracy", "Each answer gets 1 if its final number is right, otherwise 0. Accuracy = % of answers that get 1."],
-    [HEX.orange, "Process reward (partial credit)", "Share of the worked solution's calculation results that the answer also reaches (we read the number after the last \"=\" on each line), 0 to 1; small penalty for long answers. The paper trains with this; we rebuilt it."],
+    [HEX.teal, "Outcome reward (its mean = final-answer accuracy)", "Each answer gets 1 if its final number is right, otherwise 0. Accuracy = % of answers that get 1."],
+    [HEX.orange, "Step reward (our rebuild of the paper's process reward)", "Share of the reference solution's calculation results that the answer also reaches (we read the number after the last \"=\" on each line), 0 to 1; ×0.95 if it has far more results than the reference. The paper trains with its own version."],
   ];
   kinds.forEach(([col, h, b], i) => {
     const y = 2.2 + i * 1.15;
@@ -148,18 +148,39 @@ const chartBase = () => ({
   s.addShape(pres.shapes.RECTANGLE, { x: X, y: 4.6, w: W, h: 1.72, fill: { color: HEX.panel }, line: { color: HEX.panel },
     objectName: "five models" });
   s.addText([
-    { text: "The 5 models are named after their training reward", options: { bold: true, fontSize: 13, color: HEX.text, breakLine: true } },
+    { text: "The 5 models are named for the paper's reward settings", options: { bold: true, fontSize: 13, color: HEX.text, breakLine: true } },
     { text: MODELS.join("  ·  "), options: { fontSize: 13, color: HEX.teal, bold: true, breakLine: true } },
-    { text: "Mix 90/10 = trained with 90% process reward + 10% outcome reward, and so on.", options: { fontSize: 12, color: HEX.text } },
+    { text: "Mix 90/10 = the paper's 0.9 process / 0.1 outcome reward weighting, and so on.", options: { fontSize: 12, color: HEX.text } },
   ], { x: X + 0.2, y: 4.68, w: W - 0.4, h: 1.56, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 6 });
   note(s, "* Published by Hugging Face user palandyeanagha; link to the paper's runs unverified. Setup details: backup slide.");
-  s.addNotes("The paper claims that giving a small model credit for correct intermediate steps, the process reward, works better than rewarding only the final answer. We did not retrain anything. We took five trained models published on Hugging Face and named for the paper's reward settings; their link to the paper's runs is unverified. We gave them the same 1,319 test questions, and scored every answer two ways: is the final answer right, and how much partial credit the process reward gives it. Then we compared with the paper's numbers.");
+  s.addNotes("Our course question has two parts: does GRPO improve math accuracy in a 0.5B model, and is outcome reward or step reward better? The paper claims that giving a small model credit for matching the reference calculation results, the process or step reward, works better than rewarding only the final answer. We did not retrain anything. We took five trained models published on Hugging Face and named for the paper's reward settings; their link to the paper's runs is unverified. We gave them the same 1,319 test questions, and scored every answer two ways: is the final answer right, and how much partial credit the process reward gives it. Then we compared with the paper's numbers.");
 }
 
-// ---------------- Slide 2: our accuracy vs the paper's ----------------
+// ---------------- Slide 2: does GRPO help? ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 1, "In our run, Outcome only has the highest final-answer accuracy",
+  header(s, 1, "Does GRPO help? All 5 checkpoints beat the base model",
+    "Final-answer accuracy on the 1,319 test questions: the Qwen2.5-0.5B base model vs the 5 public GRPO checkpoints, same step-by-step instruction");
+  s.addChart(pres.charts.BAR, [
+    { name: "Base model (no GRPO)", labels: MODELS, values: MODELS.map(() => BASE_ACC) },
+    { name: "Public GRPO checkpoint", labels: MODELS, values: ACC },
+  ], { x: 0.4, y: 1.55, w: 7.9, h: 4.6, barDir: "col", ...chartBase(), chartColors: [HEX.gray, HEX.green],
+       valAxisMaxVal: 60, valAxisMajorUnit: 10, valAxisTitle: "final-answer accuracy (%)", showValAxisTitle: true,
+       valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10, dataLabelFormatCode: "0.0", objectName: "grpo chart" });
+  callout(s, 8.6, 1.65, 4.2, 1.38, HEX.green, "All 5 above the base overall",
+    "+5.2 to +10.9 points over the base model (42.5%, 561 of 1,319 right); on hard questions Process only is below it (backup)");
+  callout(s, 8.6, 3.18, 4.2, 1.38, HEX.teal, "Outcome only scores highest",
+    "+10.9 for Outcome only vs +5.8 for Process only (step reward): a 5.2-point gap (same unadjusted z-test, p = 0.008)");
+  callout(s, 8.6, 4.71, 4.2, 1.38, HEX.panel, "Unpaired test results",
+    "Every gain over the base: p < 0.01. Unadjusted two-proportion z-test; it treats the scores as independent although the questions are shared.", false);
+  note(s, "One public checkpoint per reward setting: this compares these checkpoints and cannot separate the reward from run-to-run variation. The paper's own base (33.1%) answered without written steps, so its gains are not comparable to these.", 6.3);
+  s.addNotes("This is part one of the course question. Gray is the base Qwen2.5-0.5B model, green the five public checkpoints trained with GRPO, all with the same instruction and the same 1,319 questions. Every checkpoint scores 5 to 11 points above the base overall; on the hardest questions Process only falls below it, see the backup. The p-values come from a simple two-proportion test that treats the scores as independent, so read them as a rough guide. Part two: Outcome only, the plain right-or-wrong reward, scores highest, about 11 points above the base; Process only, the step reward, about 6. The caveat: one checkpoint per setting, not trained by us, so this compares these checkpoints and cannot separate the reward from run-to-run variation.");
+}
+
+// ---------------- Slide 3: outcome or step reward vs the paper ----------------
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  header(s, 2, "Outcome or step? Outcome only leads here, unlike the paper",
     "Gray: scores reported in the paper's Table 2 · teal: our final-answer accuracy on the same 1,319 questions (is the final answer right?)");
   s.addChart(pres.charts.BAR, [
     { name: "Paper's Table 2", labels: MODELS, values: PAPER },
@@ -169,7 +190,7 @@ const chartBase = () => ({
        valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10, dataLabelFormatCode: "0.0", objectName: "accuracy chart" });
   callout(s, 8.6, 1.65, 4.2, 1.38, HEX.red, "Process only: 63.7 reported, 48.3 measured",
     "15 points apart: the paper's number vs our final-answer accuracy");
-  callout(s, 8.6, 3.18, 4.2, 1.38, HEX.teal, "Outcome only comes out on top",
+  callout(s, 8.6, 3.18, 4.2, 1.38, HEX.teal, "Outcome only is highest in our check",
     "53.4% here, fourth of five in the paper; all five models land within 47.8–53.4%");
   callout(s, 8.6, 4.71, 4.2, 1.38, HEX.panel, "Outcome only is closest to the paper",
     "53.4 vs 53.75. On our answers, its reward score equals its accuracy (right = 1, wrong = 0)", false);
@@ -185,7 +206,7 @@ const chartBase = () => ({
 // ---------------- Slide 3: the paper's numbers vs training reward ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 2, "Partial-credit scores land close to the paper's numbers",
+  header(s, 3, "Rescoring brings 3 checkpoints closer to Table 2",
     "We scored the same answers again with our version of the paper's training reward (partial credit for matching calculation results): for 3 of the 4 process-trained models we land within 2.2 points");
   const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
   const c = (t, o = {}) => ({ text: t, options: { align: "center", ...o } });
@@ -216,13 +237,13 @@ const chartBase = () => ({
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "The paper's own clues",
     "§5.1 calls them final-answer accuracy; §4.2 names a logged reward field. With one right/wrong per question, no count out of 1,319 gives 63.73%. Which scorer made the table?", false);
   note(s, "* Our rebuild of the paper's reward (its Eq. 1) (the paper gives no code link): share of the reference solution's calculation results found in the answer, ×0.95 (our choice) if the answer has > 1.5× as many parsed calculation results as the reference; mixes add accuracy, e.g. 0.9·partial credit + 0.1·accuracy. Green = within 2.2 points.");
-  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, our scores land within 2.2 points of the paper's numbers for three of the four process-trained models; for Outcome only, reward and accuracy are the same thing on our answers. The paper describes its metric two ways: section 5.1 calls these numbers final-answer accuracy, while section 4.2 names a logged reward field, val-core/math/reward/mean@1. And with one right or wrong per question, 63.73% of 1,319 would be 840.6 right answers, which is not a whole number. Our reward scores land within 2.2 points of the paper for three of the four process-trained models; Mix 10/90 does not fit, and our reward code is a reconstruction. So we leave it as a question: which scorer produced the paper's table?");
+  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, our scores land within 2.2 points of the paper's numbers for three of the four process-trained models; for Outcome only, reward and accuracy are the same thing on our answers. The paper gives two clues: section 5.1 calls these numbers final-answer accuracy, while section 4.2 names a logged reward field, val-core/math/reward/mean@1. And with one right or wrong per question, 63.73% of 1,319 would be 840.6 right answers, which is not a whole number. Our reward scores land within 2.2 points of the paper for three of the four process-trained models; Mix 10/90 does not fit, and our reward code is a reconstruction. So we leave it as a question: which scorer produced the paper's table?");
 }
 
 // ---------------- Slide 4: English examples ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 3, "What the model gets right and wrong",
+  header(s, 4, "What the model gets right and wrong",
     "Real answers of the Process-only model to test questions (selected) · top: right · bottom: wrong, with the failing line in red");
   const W = 6.0, H = 2.45, X2 = 6.78, Y1 = 1.55, Y2 = 4.12;
   exampleCard(s, 0.55, Y1, W, H, { tag: "✓ Clean multi-step solution · #36", color: HEX.green,
@@ -321,14 +342,15 @@ if (WITH_TR) {
 // ---------------- Slide 8: takeaways ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "What our check shows", "About the paper's main claim that process reward beats outcome reward");
+  header(s, null, "Our answer", "Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward?");
   const rows = [
-    ["Final-answer accuracy:", "the five models score 47.8–53.4% (the base model before RL: 42.5% with the same prompt). Outcome only is best in our run; the paper's 10-point win for process reward does not appear."],
-    ["The paper's numbers:", "our rebuilt reward scores are within 2.2 points of them for 3 of the 4 process-trained models, and 63.73% is not a possible right/wrong share of 1,319. §5.1 calls them accuracy, §4.2 names a reward field: what they measure needs clarification."],
+    ["Does GRPO help?", "in our check, yes: all five public checkpoints score 5.2–10.9 points above the base model overall (42.5% → 47.8–53.4%, same instruction)."],
+    ["Outcome or step reward?", "Outcome only scores highest: 53.4% vs 48.3% for step reward only (unpaired z-test, p = 0.008). The paper's 10-point win for step reward does not appear in our checkpoint evaluation."],
+    ["What did Table 2 measure?", "rescoring with our rebuilt reward brings 3 of the 4 process-trained models within 2.2 points of it, and 63.73% is not a possible right/wrong share of 1,319. §5.1 calls it accuracy; §4.2 names a reward field."],
     ["Partial credit is not accuracy:", "a wrong final answer can get 0.67 (#1128) and a right one only 0.2 (#66)."],
     ...(!WITH_TR ? [] : [["Turkish:", "the same models fall to 3–5% on the same questions in Turkish (base 2.6%): loops and switches to English." +
       (TR_TRAIN ? ` Our 1-epoch Turkish GRPO run: ${TR_ALL[0].toFixed(1)}% → ${TR_TRAIN.acc_tr.toFixed(1)}%.` : "")]]),
-    ["Limits:", "our reward code is rebuilt from the paper's description; the models' link to the paper's runs is unverified; the paper does not state its evaluation prompt and decoding."],
+    ["Limits:", "one public checkpoint per setting (run-to-run variation unmeasured; GRPO's effect not isolated); reward code rebuilt; link to the paper's runs unverified; the paper's evaluation prompt and decoding not stated."],
   ];
   rows.forEach(([h, b], i) => {
     const y = 1.55 + i * 0.98;
@@ -341,27 +363,7 @@ if (WITH_TR) {
       { x: 1.5, y: y + 0.06, w: 11.1, h: 0.74, fontSize: 14, valign: "middle", margin: 0, isTextBox: true });
   });
   note(s, "Numbers: Google Colab L4, vLLM 0.34, greedy decoding, GSM8K test (n = 1,319), 5 December 2026.");
-  s.addNotes("Summary: on the measure most readers assume, final-answer accuracy, process reward does not beat outcome reward for these five models in our run. For three of the four process-trained models, our rebuilt reward scores land close to the paper's numbers, so what the paper's table measures needs clarification." + (WITH_TR ? " In Turkish, the same small models barely work at all." : "") + " We do not claim more: our reward code is rebuilt, one model does not fit, and the paper describes its metric in two different ways.");
-}
-
-// ---------------- Backup 1: fair baseline ----------------
-{
-  const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "Backup: same-prompt baseline",
-    "The paper's base model answered directly (no written steps); in our run every model gets the same step-by-step instruction");
-  s.addChart(pres.charts.BAR, [
-    { name: "Paper's comparison", labels: ["Base", "Process only", "Outcome only"], values: [33.13, 63.73, 53.75] },
-    { name: "Same prompt for all (ours)", labels: ["Base", "Process only", "Outcome only"], values: [BASE_ACC, ACC[0], ACC[4]] },
-  ], { x: 0.4, y: 1.55, w: 7.9, h: 4.95, barDir: "col", ...chartBase(), chartColors: [HEX.gray, HEX.teal],
-       valAxisMaxVal: 70, valAxisMajorUnit: 10, dataLabelFormatCode: "0.0", valAxisTitle: "score (%)",
-       showValAxisTitle: true, valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10, objectName: "baseline chart" });
-  callout(s, 8.6, 1.65, 4.2, 1.45, HEX.red, "Paper: +30.6 over its base",
-    "Base answering directly (33.1%) vs Process only as reported (63.7%)");
-  callout(s, 8.6, 3.25, 4.2, 1.45, HEX.teal, "Same prompt: +5.8 to +10.9",
-    "Base with chain of thought reaches 42.5%; process 48.3%, outcome 53.4%");
-  callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Different setups",
-    "The paper's base answered directly. In our run the base and all trained models got the same step-by-step instruction", false);
-  s.addNotes("The paper's base model answered directly, without writing steps; the paper does not state the evaluation prompt of its trained models, so we cannot tell how much of its +30.6 comes from the prompt. In our run every model got the same instruction, and the two trained models shown score 5.8 to 10.9 points above our base.");
+  s.addNotes("Summary: GRPO-trained checkpoints beat the base model in our check, and Outcome only scores highest. On the measure most readers assume, final-answer accuracy, process reward does not beat outcome reward for these five models in our run. For three of the four process-trained models, our rebuilt reward scores land close to the paper's numbers, so what the paper's table measures needs clarification." + (WITH_TR ? " In Turkish, the same small models barely work at all." : "") + " We do not claim more: our reward code is rebuilt, one model does not fit, and the paper calls its metric accuracy in §5.1 but names a logged reward field in §4.2.");
 }
 
 // ---------------- Backup 2: by difficulty ----------------
@@ -393,7 +395,7 @@ if (WITH_TR) {
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
   header(s, null, "Backup: setup details",
-    "We re-measured five public checkpoints that match the paper's reward settings, on the same test set · the paper gives no code link");
+    "We re-measured five public checkpoints named for the paper's reward settings, on the same test set · the paper gives no code link");
   const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
   const L = (t) => ({ text: t, options: { bold: true } });
   const rows = [
@@ -409,7 +411,7 @@ if (WITH_TR) {
     fontFace: "Calibri", valign: "middle", rowH: 0.56, border: { type: "solid", color: HEX.white, pt: 1 },
     fill: { color: HEX.panel }, objectName: "setup table" });
   note(s, "* Published by Hugging Face user palandyeanagha; link to the paper's runs unverified. Mix 90/10 = 0.9·process + 0.1·outcome (the paper's λ = 0.9), and so on.");
-  s.addNotes("We did not retrain. We took five public checkpoints named for the paper's reward settings (link to the paper's runs unverified), ran them on the same 1,319 GSM8K test questions with VERL's standard GSM8K instruction, and scored each answer two ways: final-answer accuracy, and our reconstruction of the reward the model was trained with.");
+  s.addNotes("We did not retrain. We took five public checkpoints named for the paper's reward settings (link to the paper's runs unverified), ran them on the same 1,319 GSM8K test questions with VERL's standard GSM8K instruction, and scored each answer two ways: final-answer accuracy, and our reconstruction of the paper's reward for each setting.");
 }
 
 (async () => {

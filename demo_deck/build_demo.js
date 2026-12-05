@@ -5,7 +5,7 @@ const pptxgen = require("pptxgenjs");
 const { applyTheme } = process.env.PPTX_SKILL ? require(process.env.PPTX_SKILL + "/scripts/apply_theme.js") : {};
 
 // ---- Measured numbers (Colab L4, vLLM greedy, GSM8K test n = 1,319; summary.csv 2026-12-05) ----
-const MODELS = ["Process", "Hybrid 0.9", "Hybrid 0.5", "Hybrid 0.1", "Outcome"];
+const MODELS = ["Process only", "Mix 90/10", "Mix 50/50", "Mix 10/90", "Outcome only"]; // process/outcome share
 const LAMBDA = [1.0, 0.9, 0.5, 0.1, 0.0];
 const PAPER = [63.73, 61.10, 57.40, 49.30, 53.75];
 const ACC = [48.29, 47.76, 50.72, 51.93, 53.4496]; // outcome = 705/1,319
@@ -109,83 +109,93 @@ const chartBase = () => ({
   valAxisMinVal: 0, barGapWidthPct: 60,
 });
 
-// ---------------- Slide 1: setup ----------------
+// ---------------- Slide 1: what we did ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "Our check: setup",
-    "We re-measured five public checkpoints that match the paper's reward settings, on the same test set · the authors' code is not released yet");
-  const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
-  const L = (t) => ({ text: t, options: { bold: true } });
-  const rows = [
-    [H(""), H("Paper"), H("Our check")],
-    [L("Models"), "Qwen2.5-0.5B + GRPO, 5 reward settings", "The 5 trained checkpoints published on Hugging Face*"],
-    [L("Test data"), "GSM8K test, 1,319 questions", "Same 1,319 questions"],
-    [L("Prompt"), "not stated (VERL is used)", "VERL's stock GSM8K instruction, raw prompt (no chat template)"],
-    [L("Decoding"), "not stated", "Greedy, up to 1,024 new tokens"],
-    [L("Metrics"), "\"Accuracy\" (§5.1), logged as VERL reward/mean@1 (§4.2)", "Final-answer accuracy and our reconstruction of the training reward"],
-    [L("Hardware"), "1× A100 80 GB, VERL + vLLM", "Google Colab L4, vLLM (~2.5 min per model)"],
+  header(s, null, "What we did",
+    "The paper's main claim: rewarding correct steps (process reward) beats rewarding only the final answer (outcome reward). We checked it ourselves.");
+  const steps = [
+    ["Took the 5 trained models published online*", "Most likely the authors' own: the same small model (Qwen2.5-0.5B), trained with 5 different rewards"],
+    ["Gave them the paper's 1,319 test questions", "GSM8K grade-school math word problems, same instruction, one answer per question"],
+    ["Scored every answer two ways", "and compared our numbers with the numbers reported in the paper"],
   ];
-  s.addTable(rows, { x: 0.55, y: 1.65, w: 7.6, colW: [1.4, 2.9, 3.3], fontSize: 12, color: HEX.text,
-    fontFace: "Calibri", valign: "middle", rowH: 0.56, border: { type: "solid", color: HEX.white, pt: 1 },
-    fill: { color: HEX.panel }, objectName: "setup table" });
-  const items = [["Our accuracy vs the paper's", "what the models really score"],
-                 ["Which number did the paper report?", "accuracy or training reward"],
-                 ["English examples", "right answers and failures"],
-                 ...(WITH_TR ? [["Turkish", "the same models, and our own GRPO run"]] : [])];
-  items.forEach(([h, b], i) => {
-    const y = 1.65 + i * 1.02;
-    s.addShape(pres.shapes.RECTANGLE, { x: 8.6, y, w: 4.2, h: 0.86, fill: { color: HEX.panel }, line: { color: HEX.panel } });
-    s.addShape(pres.shapes.OVAL, { x: 8.78, y: y + 0.2, w: 0.46, h: 0.46, fill: { color: HEX.teal }, line: { color: HEX.teal } });
-    s.addText(String(i + 1), { x: 8.78, y: y + 0.2, w: 0.46, h: 0.46, align: "center", valign: "middle", bold: true,
-      fontSize: 14, color: HEX.white, margin: 0, isTextBox: true });
-    s.addText([{ text: h, options: { bold: true, fontSize: 13, color: HEX.text, breakLine: true } },
+  steps.forEach(([h, b], i) => {
+    const y = 1.7 + i * 1.3;
+    s.addShape(pres.shapes.RECTANGLE, { x: 0.55, y, w: 6.0, h: 1.12, fill: { color: HEX.panel }, line: { color: HEX.panel },
+      objectName: "step " + (i + 1) });
+    s.addShape(pres.shapes.OVAL, { x: 0.78, y: y + 0.29, w: 0.54, h: 0.54, fill: { color: HEX.teal }, line: { color: HEX.teal } });
+    s.addText(String(i + 1), { x: 0.78, y: y + 0.29, w: 0.54, h: 0.54, align: "center", valign: "middle", bold: true,
+      fontSize: 16, color: HEX.white, margin: 0, isTextBox: true });
+    s.addText([{ text: h, options: { bold: true, fontSize: 15, color: HEX.text, breakLine: true } },
                { text: b, options: { fontSize: 12, color: HEX.gray } }],
-      { x: 9.42, y: y + 0.08, w: 3.3, h: 0.7, valign: "middle", margin: 0, isTextBox: true });
+      { x: 1.52, y: y + 0.08, w: 4.9, h: 0.96, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 2 });
   });
-  note(s, "* Hugging Face user palandyeanagha (likely the first author; not confirmed). Process = λ 1.0, outcome = λ 0.0, hybrids = λ·process + (1−λ)·outcome.");
-  s.addNotes("We did not retrain. We took five public checkpoints that appear to be the authors' own (not confirmed), ran them on the same 1,319 GSM8K test questions with the same instruction, and scored each answer two ways: final-answer accuracy, and our reconstruction of the reward the model was trained with.");
+  // Right: the two scores and the five models
+  const X = 6.9, W = 5.85;
+  s.addText("Two ways to score one answer", { x: X, y: 1.7, w: W, h: 0.4, fontSize: 15, bold: true, color: HEX.text,
+    margin: 0, isTextBox: true });
+  const kinds = [
+    [HEX.teal, "Final-answer accuracy", "Is the final number right? 1 or 0. This is what \"accuracy\" usually means."],
+    [HEX.orange, "Process reward (partial credit)", "Share of the reference solution's intermediate results that appear in the answer, from 0 to 1. The paper trains with it."],
+  ];
+  kinds.forEach(([col, h, b], i) => {
+    const y = 2.2 + i * 1.15;
+    s.addShape(pres.shapes.RECTANGLE, { x: X, y, w: 0.12, h: 0.98, fill: { color: col }, line: { color: col } });
+    s.addText([{ text: h, options: { bold: true, fontSize: 13, color: HEX.text, breakLine: true } },
+               { text: b, options: { fontSize: 12, color: HEX.text } }],
+      { x: X + 0.25, y, w: W - 0.25, h: 0.98, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 2 });
+  });
+  s.addShape(pres.shapes.RECTANGLE, { x: X, y: 4.6, w: W, h: 1.72, fill: { color: HEX.panel }, line: { color: HEX.panel },
+    objectName: "five models" });
+  s.addText([
+    { text: "The 5 models differ only in the training reward", options: { bold: true, fontSize: 13, color: HEX.text, breakLine: true } },
+    { text: MODELS.join("  ·  "), options: { fontSize: 13, color: HEX.teal, bold: true, breakLine: true } },
+    { text: "Mix 90/10 = 90% process reward + 10% outcome reward, and so on.", options: { fontSize: 12, color: HEX.text } },
+  ], { x: X + 0.2, y: 4.68, w: W - 0.4, h: 1.56, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 6 });
+  note(s, "* Hugging Face user palandyeanagha (likely the first author; not confirmed). Setup details: backup slide.");
+  s.addNotes("The paper claims that giving a small model credit for correct intermediate steps, the process reward, works better than rewarding only the final answer. We did not retrain anything. We took the five trained models that appear to be the authors' own, gave them the same 1,319 test questions, and scored every answer two ways: is the final answer right, and how much partial credit the process reward gives it. Then we compared with the paper's numbers.");
 }
 
 // ---------------- Slide 2: our accuracy vs the paper's ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 1, "Our accuracy vs the paper's",
-    "Paper: its reported test accuracy (Table 2) · ours: final-answer accuracy, all 1,319 test questions, greedy · ±2.7 points 95% CI per bar");
+  header(s, 1, "On real accuracy, process reward does not win",
+    "Gray: the accuracy the paper reports (its Table 2) · teal: what we measured on the same 1,319 questions, counting only whether the final answer is right");
   s.addChart(pres.charts.BAR, [
-    { name: "Paper (reported)", labels: MODELS, values: PAPER },
-    { name: "Our measured accuracy", labels: MODELS, values: ACC },
+    { name: "Paper reports", labels: MODELS, values: PAPER },
+    { name: "We measured (final answer right?)", labels: MODELS, values: ACC },
   ], { x: 0.4, y: 1.55, w: 7.9, h: 4.8, barDir: "col", ...chartBase(), chartColors: [HEX.gray, HEX.teal],
        valAxisMaxVal: 70, valAxisMajorUnit: 10, valAxisTitle: "test accuracy (%)", showValAxisTitle: true,
        valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10, dataLabelFormatCode: "0.0", objectName: "accuracy chart" });
-  callout(s, 8.6, 1.65, 4.2, 1.45, HEX.red, "Process: 63.7 → 48.3",
-    "15 points below the paper when only the final answer counts");
-  callout(s, 8.6, 3.25, 4.2, 1.45, HEX.teal, "All five land at 47.8–53.4%",
-    "Outcome-only ranks first here (53.4%); it is fourth of five in the paper");
-  callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Outcome matches the paper",
-    "53.4 vs 53.75: with λ = 0 the reward is right/wrong, so reward and accuracy coincide", false);
+  callout(s, 8.6, 1.65, 4.2, 1.45, HEX.red, "Process only: 63.7 → 48.3",
+    "15 points below what the paper reports, once only the final answer counts");
+  callout(s, 8.6, 3.25, 4.2, 1.45, HEX.teal, "Outcome only comes out on top",
+    "53.4% here, fourth of five in the paper; all five models land within 47.8–53.4%");
+  callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Outcome only matches the paper",
+    "53.4 vs 53.75. Its reward is just right = 1, wrong = 0, so whichever score the paper used, it should match, and it does", false);
   s.addText([
-    { text: "Accuracy = final answer (\\boxed{}, else ####, else last number) vs the ground truth.", options: { breakLine: true } },
-    { text: "Why lower? What we checked, and none closes the gap: ", options: { bold: true } },
-    { text: "the most lenient scorer (\"answer anywhere in the text\") lifts process only to 58.7; Mac/MLX and Colab/vLLM agree within 1.5 (4 models); only 13 of 1,319 process answers hit the token limit; a 64-question pilot: raw prompt 50.0 vs chat template 45.3. Not checkable: the checkpoints' identity, the paper's evaluation prompt and decoding. What does fit: next slide." },
+    { text: "Right = the final number (in \\boxed{}, after ####, or else the last number) equals the reference answer · ±2.7 points 95% confidence per teal bar.", options: { breakLine: true } },
+    { text: "Is our setup the cause? We checked, and nothing closes the gap: ", options: { bold: true } },
+    { text: "a much looser answer check (process only reaches at most 58.7); a second computer and software (within 1.5 points); answers cut off by the length limit (13 of 1,319); prompt format (pilot on the first 64 questions, Process only: 50.0 vs 45.3). We cannot check whether these are exactly the authors' models, or the paper's evaluation prompt and decoding." },
   ], { x: 0.55, y: 6.38, w: 12.2, h: 0.55, fontSize: 9, color: C.accent5, margin: 0, valign: "top", isTextBox: true,
        objectName: "footnote" });
-  s.addNotes("Gray is what the paper reports, teal is what we measured. Only the outcome model agrees. The more process reward a model was trained with, the bigger the gap, and the ranking changes: outcome is first here, fourth in the paper. The obvious question is whether our setup is the problem. The footnote lists what we tested: a more lenient scorer, a second machine and library, truncation and the prompt format. None of them closes the gap. We cannot check everything: the paper does not state its evaluation prompt or decoding, and we cannot prove the checkpoints are the authors'.");
+  s.addNotes("Gray is what the paper reports, teal is what we measured. Only the outcome model agrees. The more process reward a model was trained with, the further it falls below the paper's number (Mix 10/90 we even measure higher), and the ranking changes: outcome is first here, fourth in the paper. The obvious question is whether our setup is the problem. The footnote lists what we tested: a more lenient scorer, a second machine and library, truncation and the prompt format. None of them closes the gap. We cannot check everything: the paper does not state its evaluation prompt or decoding, and we cannot prove the checkpoints are the authors'.");
 }
 
 // ---------------- Slide 3: the paper's numbers vs training reward ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 2, "The paper's numbers track the training reward",
-    "Same answers, scored with our reconstruction of each model's training reward (λ·process + (1−λ)·outcome)");
+  header(s, 2, "The paper's numbers look like partial-credit scores",
+    "We scored the same answers again with the paper's training reward, which gives partial credit for correct steps: the paper's numbers come back");
   const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
   const c = (t, o = {}) => ({ text: t, options: { align: "center", ...o } });
-  const rows = [[H("Model"), H("λ"), H("Paper (reported)"), H("Our mean reward*"), H("Our accuracy")]];
+  const rows = [[H("Model"), H("Paper reports"), H("Our partial-credit score*"), H("Our accuracy")]];
   MODELS.forEach((m, i) => {
     const gap = Math.abs(REWARD[i] - PAPER[i]);
-    rows.push([{ text: m, options: { bold: true } }, c(LAMBDA[i].toFixed(1)), c(PAPER[i].toFixed(2)),
-      c(REWARD[i].toFixed(1), { bold: true, color: gap <= 2.5 ? HEX.green : HEX.orange }), c(ACC[i].toFixed(1))]);
+    rows.push([{ text: m, options: { bold: true } }, c(PAPER[i].toFixed(2)),
+      c(REWARD[i].toFixed(1), { bold: true, color: gap <= 2.2 ? HEX.green : HEX.orange }), c(ACC[i].toFixed(1))]);
   });
-  s.addTable(rows, { x: 0.55, y: 1.65, w: 7.7, colW: [1.7, 0.8, 1.75, 1.8, 1.65], fontSize: 14, color: HEX.text,
+  s.addTable(rows, { x: 0.55, y: 1.65, w: 7.7, colW: [1.85, 1.75, 2.35, 1.75], fontSize: 14, color: HEX.text,
     valign: "middle", rowH: 0.52, border: { type: "solid", color: HEX.white, pt: 1 }, fill: { color: HEX.panel },
     objectName: "reward table" });
   // One real answer, two scores: why partial credit lifts the process-weighted numbers.
@@ -193,50 +203,50 @@ const chartBase = () => ({
     line: { color: HEX.panel }, objectName: "example 1128" });
   const ok = { color: HEX.green, bold: true }, bad = { color: HEX.red, bold: true };
   s.addText([
-    { text: "One answer, two scores · process model, test #1128 (stops at Vince's age two years ago)", options: { bold: true, color: HEX.text, breakLine: true } },
+    { text: "Why the two scores differ: one real answer (Process only, test question #1128)", options: { bold: true, color: HEX.text, breakLine: true } },
     { text: "Liam is 16 now. Two years ago he was twice Vince's age. How old is Vince now?", options: { color: HEX.gray, breakLine: true } },
-    { text: "16 − 2 = 14 ✓   14 / 2 = 7 ✓   7 + 2 = 9 missing ✗  → 7 (correct: 9)", options: { fontFace: "Courier New", fontSize: 11, color: HEX.text, breakLine: true } },
-    { text: "Accuracy 0", options: bad }, { text: "  ·  ", options: { color: HEX.gray } },
-    { text: "process reward 0.67", options: ok }, { text: " (2 of 3 reference steps found)", options: { color: HEX.text } },
+    { text: "16 − 2 = 14 ✓   14 / 2 = 7 ✓   7 + 2 = 9 missing ✗  → answers 7", options: { fontFace: "Courier New", fontSize: 11, color: HEX.text, breakLine: true } },
+    { text: "Accuracy 0", options: bad }, { text: " (correct answer: 9)  ·  ", options: { color: HEX.text } },
+    { text: "partial credit 0.67", options: ok }, { text: " (2 of 3 steps found)", options: { color: HEX.text } },
   ], { x: 0.7, y: 5.0, w: 7.4, h: 1.3, fontSize: 12, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 3 });
-  callout(s, 8.6, 1.65, 4.2, 1.45, HEX.green, "3 of 4 process-weighted within 2.2",
-    "Process, hybrid 0.9 and 0.5 follow the reward, not accuracy; for outcome the two are the same");
-  callout(s, 8.6, 3.25, 4.2, 1.45, HEX.orange, "Hybrid 0.1 is the largest mismatch",
-    "52.8 vs 49.3; it still trails outcome, as in the paper, but by less");
+  callout(s, 8.6, 1.65, 4.2, 1.45, HEX.green, "Close for 3 of 4 models",
+    "Process only, Mix 90/10 and Mix 50/50 are within 2.2 points (for Outcome only both scores are the same)");
+  callout(s, 8.6, 3.25, 4.2, 1.45, HEX.orange, "Mix 10/90 does not fit",
+    "52.8 vs 49.3; but as in the paper, it stays below Outcome only");
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "The paper's own clues",
-    "§4.2: accuracy \"is reported as val-core/math/reward/mean@1\". No count out of 1,319 gives 63.73, 61.10, 57.40 or 49.30; 709/1,319 = 53.75", false);
-  note(s, "* Our reconstruction of Eq. 1 (matcher and ×0.95 penalty are our choices): share of the reference <<calc>> results found in the answer, ×0.95 if it writes > 1.5× the reference step count. Green = within 2.5 points of the paper's number.");
-  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, the paper's numbers come back for three of the four process-weighted models; for outcome, reward and accuracy are the same thing. The paper itself says, in section 4.2, that it reports VERL's reward/mean@1, and the four process-weighted numbers cannot be a count of right answers out of 1,319. Our reading: the paper's table reports the mean validation reward that VERL logs, which for process-weighted models includes partial credit. Hybrid 0.1 does not fit, so we say 'likely', not 'certainly'.");
+    "§5.1 calls them final-answer accuracy, but §4.2 says accuracy \"is reported as\" the mean reward. And 63.73% of 1,319 is 840.6 answers: not a whole number", false);
+  note(s, "* Our version of the paper's reward (its Eq. 1; the authors' code is not public): share of the reference solution's intermediate results found in the answer, ×0.95 if the answer has > 1.5× as many calculation results; mixes add accuracy, e.g. 0.9·partial credit + 0.1·accuracy. Green = within 2.2 points.");
+  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, the paper's numbers come back for three of the four process-weighted models; for outcome, reward and accuracy are the same thing. The paper is not consistent here: section 5.1 calls these numbers final-answer accuracy, but section 4.2 says accuracy is reported as the mean reward that VERL logs. And 63.73% of 1,319 questions would be 840.6 right answers, which is impossible for a count. Our reading: the numbers are most likely mean rewards, which include partial credit. Mix 10/90 does not fit and our reward code is a reconstruction, so we say 'most likely', not 'certainly'.");
 }
 
 // ---------------- Slide 4: English examples ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 3, "English: two right, two wrong",
-    "Real answers of the process model (λ = 1) on GSM8K test questions · selected examples · top: right answers · bottom: failures (failing line in red)");
+  header(s, 3, "What the model gets right and wrong",
+    "Real answers of the Process-only model to test questions (selected) · top: right · bottom: wrong, with the failing line in red");
   const W = 6.0, H = 2.45, X2 = 6.78, Y1 = 1.55, Y2 = 4.12;
   exampleCard(s, 0.55, Y1, W, H, { tag: "✓ Clean multi-step solution · #36", color: HEX.green,
     q: "Terry eats 2 yogurts a day. They are currently on sale at 4 yogurts for $5.00. How much does he spend on yogurt over 30 days?",
     lines: [{ t: "2 × 30 = 60 yogurts" }, { t: "60 / 4 = 15 packs" }, { t: "15 × 5 = 75   → \\boxed{75}" }],
-    head: "All 3 reference steps found:", body: "accuracy 1, process reward 1.0." });
+    head: "All 3 reference steps found:", body: "accuracy 1, partial credit 1.0." });
   exampleCard(s, X2, Y1, W, H, { tag: "✓ Right, by its own route · #66", color: HEX.green,
     q: "Four schools each send a girls' and a boys' basketball team of 5 players, and a coach for each team. In total, how many people have all of the schools sent?",
     lines: [{ t: "players: 4 × (5 + 5) = 40" }, { t: "coaches: 4 × 2 = 8" }, { t: "40 + 8 = 48   → \\boxed{48}" }],
-    head: "Correct (48), but process reward only 0.2:", body: "a valid route that differs from the reference steps gets little credit." });
+    head: "Correct (48), but partial credit only 0.2:", body: "a valid route that differs from the reference solution gets little credit." });
   exampleCard(s, 0.55, Y2, W, H, { tag: "✗ Misreads the question · #436", color: HEX.red,
     q: "Rory makes a cake that weighs 20 ounces. She cuts into 8 pieces. Rory and her mom each have a piece. How much does the remaining cake weigh?",
     lines: [{ t: "total number of pieces is 8 + 8 = 16", bad: true }, { t: "20 − (8 × 8) = 20 − 64 = −44 ounces", bad: true }],
     head: "Pieces and ounces mixed up;", body: "a negative weight is accepted. Correct: 15." });
-  exampleCard(s, X2, Y2, W, H, { tag: "✗ Drops a fact, flips the relation · #1188", color: HEX.red,
+  exampleCard(s, X2, Y2, W, H, { tag: "✗ Mixes up time and people · #1188", color: HEX.red,
     q: "Digimon had its 20th anniversary. When it came out John was twice as old as Jim. If John is 28 now how old is Jim?",
     lines: [{ t: "John is twice as old as Jim, so" }, { t: "Jim is 2 × 28 = 56 years old", bad: true }],
-    head: "Ignores \"20 years ago\" and doubles the wrong person:", body: "Jim ends up older than John. Correct: 24." });
+    head: "Uses John's age now, not 20 years ago, and doubles the wrong person:", body: "Jim ends up older than John. Correct: 24." });
   note(s, "Greedy decoding, up to 1,024 tokens; questions shortened and answer lines condensed, not verbatim (#66 question paraphrased). Labels are ours, from reading the answers.");
-  s.addNotes("Strengths first: the model writes clear multi-step solutions, and sometimes finds its own valid route. But look at #66: the answer is right, yet the process reward is only 0.2, because its intermediate numbers differ from the reference solution. Then two typical failures: fluent steps that misread the question, or drop a fact and flip a relation. Another one we saw: #679 computes 36/36 where its own stated ratio needs 6/36.");
+  s.addNotes("Strengths first: the model writes clear multi-step solutions, and sometimes finds its own valid route. But look at #66: the answer is right, yet the partial credit is only 0.2, because its intermediate numbers differ from the reference solution. Then two failures we saw: fluent steps that misread the question, or mix up time and people. Another one we saw: #679 computes 36/36 where its own stated ratio needs 6/36.");
 }
 
 // ---------------- Turkish section (only with INCLUDE_TR=1) ----------------
-const TR_LABELS = ["Base (no RL)", "Process", "Hybrid 0.9", "Hybrid 0.5", "Hybrid 0.1", "Outcome"];
+const TR_LABELS = ["Base (no RL)", ...MODELS];
 const EN_ALL = [BASE_ACC, ...ACC.slice(0, 4), ACC[4]];
 const TR_ALL = [2.58, 3.94, 4.62, 4.78, 4.32, 4.78];
 // Our own Turkish run, filled after training: { acc_tr, acc_en, steps, curve: [[step, reward, acc], ...] }
@@ -311,14 +321,14 @@ if (WITH_TR) {
 // ---------------- Slide 8: takeaways ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "Demo takeaways", "What our re-measurement says about the paper's main claim");
+  header(s, null, "What our check shows", "About the paper's main claim that process reward beats outcome reward");
   const rows = [
-    ["Real accuracy:", "the five checkpoints score 47.8–53.4% (base 42.5% with the same prompt); outcome-only is highest in our run. The 10-point process advantage does not appear."],
-    ["The paper's numbers:", "the paper logs VERL's reward/mean@1 (§4.2), and our reconstructed reward is within 2.2 points for 3 of 4 process-weighted models: they are most likely rewards, not final-answer accuracy."],
-    ["Partial credit:", "an answer with a wrong final number can still score 0.67, which lifts process-weighted scores."],
+    ["Real accuracy:", "the five models score 47.8–53.4% (the untrained model: 42.5% with the same prompt). Outcome only is best; the paper's 10-point win for process reward does not appear."],
+    ["The paper's numbers:", "they fit partial-credit (reward) scores, not accuracy: 3 of 4 match our reward scores, and 63.73% is not a possible share of 1,319. The paper calls them accuracy (§5.1) but says it reports the mean reward (§4.2)."],
+    ["Partial credit is not accuracy:", "a wrong final answer can get 0.67 (#1128) and a right one only 0.2 (#66)."],
     ...(!WITH_TR ? [] : [["Turkish:", "the same models fall to 3–5% on the same questions in Turkish (base 2.6%): loops and switches to English." +
       (TR_TRAIN ? ` Our 1-epoch Turkish GRPO run: ${TR_ALL[0].toFixed(1)}% → ${TR_TRAIN.acc_tr.toFixed(1)}%.` : "")]]),
-    ["Limits of our check:", "our step matcher is a reconstruction (code not released); the checkpoints are assumed to be the authors'; the paper's eval prompt and decoding are not stated; one greedy run."],
+    ["Limits:", "our reward code is a reconstruction (the authors' code is not public); the models are probably, not certainly, the authors'; the paper does not state its evaluation prompt and decoding."],
   ];
   rows.forEach(([h, b], i) => {
     const y = 1.55 + i * 0.98;
@@ -331,7 +341,7 @@ if (WITH_TR) {
       { x: 1.5, y: y + 0.06, w: 11.1, h: 0.74, fontSize: 14, valign: "middle", margin: 0, isTextBox: true });
   });
   note(s, "Numbers: Google Colab L4, vLLM 0.34, greedy decoding, GSM8K test (n = 1,319), 5 December 2026.");
-  s.addNotes("Summary: on the measure most readers assume, final-answer accuracy, process rewards do not beat outcome rewards for this 0.5B model. The paper's headline numbers are most likely mean training rewards." + (WITH_TR ? " In Turkish, the same small models barely work at all." : "") + " We say 'most likely' because the step matcher is our reconstruction and one model does not fit.");
+  s.addNotes("Summary: on the measure most readers assume, final-answer accuracy, process reward does not beat outcome reward for these five models in our run. The paper's headline numbers are most likely mean training rewards." + (WITH_TR ? " In Turkish, the same small models barely work at all." : "") + " We say 'most likely' because our reward code is a reconstruction, one model does not fit, and the paper contradicts itself on what it reports.");
 }
 
 // ---------------- Backup 1: fair baseline ----------------
@@ -349,9 +359,9 @@ if (WITH_TR) {
     "Base without chain of thought (33.1%) vs process with it (63.7%)");
   callout(s, 8.6, 3.25, 4.2, 1.45, HEX.teal, "Same prompt: +5.8 to +10.9",
     "Base with chain of thought reaches 42.5%; process 48.3%, outcome 53.4%");
-  callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Our step-by-step base: +9.4",
-    "over the paper's direct-answer base; part of the +30.6 is likely the prompt (not a matched test)", false);
-  s.addNotes("Chain of thought means the model writes its steps before answering. It helps small models a lot. The paper compared a base model without it to RL models with it, so part of the reported gain is likely the prompt; our base and the paper's base are not a matched pair, though. With the same prompt everywhere, the checkpoints score 5.8 to 10.9 points above our base.");
+  callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "The paper's +30.6 mixes two changes",
+    "Its base answered directly, its RL models step by step. Our step-by-step base: 42.5% (not a matched test)", false);
+  s.addNotes("Chain of thought means the model writes its steps before answering. It helps small models a lot. The paper compared a base model without it to RL models with it, so its +30.6 mixes the prompt change with RL; our base and the paper's base are not a matched pair, so we cannot split the two. With the same prompt everywhere, the checkpoints score 5.8 to 10.9 points above our base.");
 }
 
 // ---------------- Backup 2: by difficulty ----------------
@@ -377,6 +387,29 @@ if (WITH_TR) {
     "Only 150 hard questions: about ±7 points 95% CI per bar", false);
   note(s, "Steps = non-empty solution lines before \"####\" in the reference answer; our split gives 697 / 472 / 150 (paper: 696 / 472 / 151).");
   s.addNotes("The paper does not report accuracy by difficulty for the full test set; this is our own addition. Using our approximation of its tiers, outcome-only scores higher than process-only at every level in our run, by the most on hard questions, though that group is small.");
+}
+
+// ---------------- Backup 3: setup details ----------------
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  header(s, null, "Backup: setup details",
+    "We re-measured five public checkpoints that match the paper's reward settings, on the same test set · the authors' code is not public");
+  const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
+  const L = (t) => ({ text: t, options: { bold: true } });
+  const rows = [
+    [H(""), H("Paper"), H("Our check")],
+    [L("Models"), "Qwen2.5-0.5B + GRPO, 5 reward settings", "The 5 trained checkpoints published on Hugging Face*"],
+    [L("Test data"), "GSM8K test, 1,319 questions", "Same 1,319 questions"],
+    [L("Prompt"), "not stated (VERL is used)", "VERL's stock GSM8K instruction, raw prompt (no chat template)"],
+    [L("Decoding"), "not stated", "Greedy, up to 1,024 new tokens"],
+    [L("Metrics"), "\"Accuracy\" (§5.1), logged as VERL reward/mean@1 (§4.2)", "Final-answer accuracy and our reconstruction of the training reward"],
+    [L("Hardware"), "1× A100 80 GB, VERL + vLLM", "Google Colab L4, vLLM (~2.5 min per model in English)"],
+  ];
+  s.addTable(rows, { x: 0.55, y: 1.65, w: 12.2, colW: [2.0, 4.8, 5.4], fontSize: 12, color: HEX.text,
+    fontFace: "Calibri", valign: "middle", rowH: 0.56, border: { type: "solid", color: HEX.white, pt: 1 },
+    fill: { color: HEX.panel }, objectName: "setup table" });
+  note(s, "* Hugging Face user palandyeanagha (likely the first author; not confirmed). Mix 90/10 = 0.9·process + 0.1·outcome (the paper's λ = 0.9), and so on.");
+  s.addNotes("We did not retrain. We took five public checkpoints that appear to be the authors' own (not confirmed), ran them on the same 1,319 GSM8K test questions with VERL's standard GSM8K instruction, and scored each answer two ways: final-answer accuracy, and our reconstruction of the reward the model was trained with.");
 }
 
 (async () => {

@@ -4,8 +4,8 @@
 (8 December 2026). Five slides, then two backup slides.
 
 1. Setup: paper vs our check
-2. Accuracy vs the paper's Table 2, with a footnote on why our numbers are lower (what we checked)
-3. Table 2 tracks the training reward: our reconstructed reward, the paper's own clues (section 4.2 and
+2. Our accuracy vs the paper's reported accuracy (its Table 2), with a footnote on why our numbers are lower (what we checked)
+3. The paper's numbers track the training reward: our reconstructed reward, the paper's own clues (section 4.2 and
    the 1,319-question count check), and one real answer scored both ways (test question #1128)
 4. English examples: two right answers (one by its own route, which the process reward scores 0.2) and
    two failures, with the failing line marked

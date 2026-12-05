@@ -128,8 +128,8 @@ const chartBase = () => ({
   s.addTable(rows, { x: 0.55, y: 1.65, w: 7.6, colW: [1.4, 2.9, 3.3], fontSize: 12, color: HEX.text,
     fontFace: "Calibri", valign: "middle", rowH: 0.56, border: { type: "solid", color: HEX.white, pt: 1 },
     fill: { color: HEX.panel }, objectName: "setup table" });
-  const items = [["Accuracy vs Table 2", "what the models really score"],
-                 ["Table 2 vs the training reward", "which number did the paper report?"],
+  const items = [["Our accuracy vs the paper's", "what the models really score"],
+                 ["Which number did the paper report?", "accuracy or training reward"],
                  ["English examples", "right answers and failures"],
                  ...(WITH_TR ? [["Turkish", "the same models, and our own GRPO run"]] : [])];
   items.forEach(([h, b], i) => {
@@ -146,21 +146,21 @@ const chartBase = () => ({
   s.addNotes("We did not retrain. We took five public checkpoints that appear to be the authors' own (not confirmed), ran them on the same 1,319 GSM8K test questions with the same instruction, and scored each answer two ways: final-answer accuracy, and our reconstruction of the reward the model was trained with.");
 }
 
-// ---------------- Slide 2: accuracy vs Table 2 ----------------
+// ---------------- Slide 2: our accuracy vs the paper's ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 1, "Accuracy vs the paper's Table 2",
-    "Final-answer accuracy on all 1,319 test questions · one greedy answer per question · ±2.7 points 95% CI per bar");
+  header(s, 1, "Our accuracy vs the paper's",
+    "Paper: its reported test accuracy (Table 2) · ours: final-answer accuracy, all 1,319 test questions, greedy · ±2.7 points 95% CI per bar");
   s.addChart(pres.charts.BAR, [
-    { name: "Paper, Table 2", labels: MODELS, values: PAPER },
+    { name: "Paper (reported)", labels: MODELS, values: PAPER },
     { name: "Our measured accuracy", labels: MODELS, values: ACC },
   ], { x: 0.4, y: 1.55, w: 7.9, h: 4.8, barDir: "col", ...chartBase(), chartColors: [HEX.gray, HEX.teal],
        valAxisMaxVal: 70, valAxisMajorUnit: 10, valAxisTitle: "test accuracy (%)", showValAxisTitle: true,
        valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10, dataLabelFormatCode: "0.0", objectName: "accuracy chart" });
   callout(s, 8.6, 1.65, 4.2, 1.45, HEX.red, "Process: 63.7 → 48.3",
-    "15 points below Table 2 when only the final answer counts");
+    "15 points below the paper when only the final answer counts");
   callout(s, 8.6, 3.25, 4.2, 1.45, HEX.teal, "All five land at 47.8–53.4%",
-    "Outcome-only ranks first here (53.4%); it is fourth of five in Table 2");
+    "Outcome-only ranks first here (53.4%); it is fourth of five in the paper");
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Outcome matches the paper",
     "53.4 vs 53.75: with λ = 0 the reward is right/wrong, so reward and accuracy coincide", false);
   s.addText([
@@ -169,17 +169,17 @@ const chartBase = () => ({
     { text: "the most lenient scorer (\"answer anywhere in the text\") lifts process only to 58.7; Mac/MLX and Colab/vLLM agree within 1.5 (4 models); only 13 of 1,319 process answers hit the token limit; a 64-question pilot: raw prompt 50.0 vs chat template 45.3. Not checkable: the checkpoints' identity, the paper's evaluation prompt and decoding. What does fit: next slide." },
   ], { x: 0.55, y: 6.38, w: 12.2, h: 0.55, fontSize: 9, color: C.accent5, margin: 0, valign: "top", isTextBox: true,
        objectName: "footnote" });
-  s.addNotes("Gray is what the paper reports, teal is what we measured. Only the outcome model agrees. The more process reward a model was trained with, the bigger the gap, and the ranking changes: outcome is first here, fourth in Table 2. The obvious question is whether our setup is the problem. The footnote lists what we tested: a more lenient scorer, a second machine and library, truncation and the prompt format. None of them closes the gap. We cannot check everything: the paper does not state its evaluation prompt or decoding, and we cannot prove the checkpoints are the authors'.");
+  s.addNotes("Gray is what the paper reports, teal is what we measured. Only the outcome model agrees. The more process reward a model was trained with, the bigger the gap, and the ranking changes: outcome is first here, fourth in the paper. The obvious question is whether our setup is the problem. The footnote lists what we tested: a more lenient scorer, a second machine and library, truncation and the prompt format. None of them closes the gap. We cannot check everything: the paper does not state its evaluation prompt or decoding, and we cannot prove the checkpoints are the authors'.");
 }
 
-// ---------------- Slide 3: Table 2 vs training reward ----------------
+// ---------------- Slide 3: the paper's numbers vs training reward ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 2, "Table 2 tracks the training reward",
+  header(s, 2, "The paper's numbers track the training reward",
     "Same answers, scored with our reconstruction of each model's training reward (λ·process + (1−λ)·outcome)");
   const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
   const c = (t, o = {}) => ({ text: t, options: { align: "center", ...o } });
-  const rows = [[H("Model"), H("λ"), H("Paper, Table 2"), H("Our mean reward*"), H("Our accuracy")]];
+  const rows = [[H("Model"), H("λ"), H("Paper (reported)"), H("Our mean reward*"), H("Our accuracy")]];
   MODELS.forEach((m, i) => {
     const gap = Math.abs(REWARD[i] - PAPER[i]);
     rows.push([{ text: m, options: { bold: true } }, c(LAMBDA[i].toFixed(1)), c(PAPER[i].toFixed(2)),
@@ -205,8 +205,8 @@ const chartBase = () => ({
     "52.8 vs 49.3; it still trails outcome, as in the paper, but by less");
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "The paper's own clues",
     "§4.2: accuracy \"is reported as val-core/math/reward/mean@1\". No count out of 1,319 gives 63.73, 61.10, 57.40 or 49.30; 709/1,319 = 53.75", false);
-  note(s, "* Our reconstruction of Eq. 1 (matcher and ×0.95 penalty are our choices): share of the reference <<calc>> results found in the answer, ×0.95 if it writes > 1.5× the reference step count. Green = within 2.5 points of Table 2.");
-  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, the paper's numbers come back for three of the four process-weighted models; for outcome, reward and accuracy are the same thing. The paper itself says, in section 4.2, that it reports VERL's reward/mean@1, and the four process-weighted numbers cannot be a count of right answers out of 1,319. Our reading: Table 2 reports the mean validation reward that VERL logs, which for process-weighted models includes partial credit. Hybrid 0.1 does not fit, so we say 'likely', not 'certainly'.");
+  note(s, "* Our reconstruction of Eq. 1 (matcher and ×0.95 penalty are our choices): share of the reference <<calc>> results found in the answer, ×0.95 if it writes > 1.5× the reference step count. Green = within 2.5 points of the paper's number.");
+  s.addNotes("The box at the bottom shows why the two scores differ. The model did the first two steps and stopped at Vince's age two years ago: accuracy gives zero, the process reward gives 0.67. If we score all answers with our reconstruction of the training reward, the paper's numbers come back for three of the four process-weighted models; for outcome, reward and accuracy are the same thing. The paper itself says, in section 4.2, that it reports VERL's reward/mean@1, and the four process-weighted numbers cannot be a count of right answers out of 1,319. Our reading: the paper's table reports the mean validation reward that VERL logs, which for process-weighted models includes partial credit. Hybrid 0.1 does not fit, so we say 'likely', not 'certainly'.");
 }
 
 // ---------------- Slide 4: English examples ----------------
@@ -314,7 +314,7 @@ if (WITH_TR) {
   header(s, null, "Demo takeaways", "What our re-measurement says about the paper's main claim");
   const rows = [
     ["Real accuracy:", "the five checkpoints score 47.8–53.4% (base 42.5% with the same prompt); outcome-only is highest in our run. The 10-point process advantage does not appear."],
-    ["Table 2:", "the paper logs VERL's reward/mean@1 (§4.2), and our reconstructed reward is within 2.2 points for 3 of 4 process-weighted models: it most likely reports reward, not final-answer accuracy."],
+    ["The paper's numbers:", "the paper logs VERL's reward/mean@1 (§4.2), and our reconstructed reward is within 2.2 points for 3 of 4 process-weighted models: they are most likely rewards, not final-answer accuracy."],
     ["Partial credit:", "an answer with a wrong final number can still score 0.67, which lifts process-weighted scores."],
     ...(!WITH_TR ? [] : [["Turkish:", "the same models fall to 3–5% on the same questions in Turkish (base 2.6%): loops and switches to English." +
       (TR_TRAIN ? ` Our 1-epoch Turkish GRPO run: ${TR_ALL[0].toFixed(1)}% → ${TR_TRAIN.acc_tr.toFixed(1)}%.` : "")]]),

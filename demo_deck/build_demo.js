@@ -220,6 +220,30 @@ const chartBase = () => ({
   s.addNotes("If we score the same answers with the training reward, the paper's numbers come back for four of the five models. Our reading: Table 2 reports the mean validation reward that VERL logs, which for process-weighted models includes partial credit. Hybrid 0.1 does not fit, so we say 'likely', not 'certainly'.");
 }
 
+// ---------------- Slide 4b: why are our numbers lower? ----------------
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  header(s, null, "Why are our numbers lower than the paper's?",
+    "Seven possible explanations for the 15-point gap of the process model, and what we did to test each");
+  const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
+  const V = (t, color) => ({ text: t, options: { bold: true, color, align: "center" } });
+  const yes = (t) => V(t, HEX.green), no = (t) => V(t, HEX.red), open = (t) => V(t, HEX.orange);
+  const B = (t) => ({ text: t, options: { bold: true } });
+  s.addTable([
+    [H("Possible explanation"), H("What we checked"), H("Verdict")],
+    [B("Table 2 reports the training reward"), "Mean reward of the same answers: within 2.2 points of Table 2 for 4 of 5 models", yes("Explains it")],
+    [B("Our scoring is too strict"), "Four looser scorers, up to \"answer anywhere in the text\": process tops out at 58.7, outcome jumps to 63.0", no("Ruled out")],
+    [B("Our hardware or library"), "Two setups (Mac/MLX and Colab/vLLM) agree within 1.5 points", no("Ruled out")],
+    [B("Answers cut off at 1,024 tokens"), "Only 13 of 1,319 process answers hit the limit", no("Ruled out")],
+    [B("Wrong prompt format"), "Chat template vs raw prompt on 64 questions: raw is better (50.0 vs 45.3); we use raw", no("Ruled out")],
+    [B("Not the paper's checkpoints"), "Names match the 5 settings; outcome reproduces Table 2 (53.5 vs 53.75)", open("Unlikely")],
+    [B("Different decoding"), "The paper does not state it; we use greedy, the usual choice for evaluation", open("Not tested")],
+  ], { x: 0.55, y: 1.6, w: 12.25, colW: [3.4, 7.05, 1.8], fontSize: 12, color: HEX.text, valign: "middle", rowH: 0.6,
+       border: { type: "solid", color: HEX.white, pt: 1 }, fill: { color: HEX.panel }, objectName: "explanations table" });
+  note(s, "Sources: results/colab_l4/summary.csv, lenient_scoring.csv, results/mlx_mac/summary.md (pilot) in the project repository.");
+  s.addNotes("The obvious question is whether our setup is the problem. We tested each explanation we could think of. Looser scoring, a different machine, truncation and the prompt format all fail to close the gap. The one explanation that reproduces the paper's numbers is that Table 2 reports the mean training reward. Two things remain open: we cannot prove the checkpoints are the authors', and the paper does not state its decoding settings.");
+}
+
 // ---------------- Slide 5: by difficulty ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });

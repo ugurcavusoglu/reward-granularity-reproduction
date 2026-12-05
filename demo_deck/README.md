@@ -1,18 +1,19 @@
 # Demo slides
 
-`G08_demo_our_check.pptx` / `.pdf`: seven slides and two backup slides on our re-measurement, made for the
+`G08_demo_our_check.pptx` / `.pdf`: eight slides and two backup slides on our re-measurement, made for the
 demo part of our course presentation (8 December 2026).
 
 1. Setup: paper vs our check
 2. Accuracy vs the paper's Table 2
 3. One answer, two scores (test question #1128)
 4. Table 2 tracks the training reward
-5. Accuracy by difficulty
-6. English examples: two right answers (one by its own route, which the process reward scores 0.2) and
+5. Why our numbers are lower: seven possible explanations, what we checked for each, and the verdict
+6. Accuracy by difficulty
+7. English examples: two right answers (one by its own route, which the process reward scores 0.2) and
    two typical failures, with the failing line marked
-7. Takeaways
+8. Takeaways
 
-With `INCLUDE_TR=1` the deck adds the Turkish section after slide 6: the accuracy collapse, Turkish
+With `INCLUDE_TR=1` the deck adds the Turkish section after slide 7: the accuracy collapse, Turkish
 examples (a fluent right answer, a right answer with wrong reasoning, a loop, a switch to English) and, with
 `TR_TRAIN`, our Turkish GRPO run.
 

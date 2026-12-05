@@ -1,0 +1,6 @@
+model,paper Table 2 %,strict final answer %,ground truth = last written step %,ground truth in any written step %,ground truth anywhere in the text %
+process,63.73,48.3,48.0,51.5,58.7
+hybrid 0.9,61.10,47.8,31.3,53.4,59.4
+hybrid 0.5,57.40,50.7,19.9,58.0,62.9
+hybrid 0.1,49.30,51.9,48.2,54.8,60.9
+outcome,53.75,53.4,21.5,56.8,63.0

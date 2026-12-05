@@ -1,0 +1,23 @@
+# Local environments and caches
+venv/
+node_modules/
+__pycache__/
+hfhome/
+.DS_Store
+
+# Downloaded models and data (fetched by the scripts)
+models/
+data/
+
+# Uncompressed Mac outputs (compressed copies live in results/mlx_mac/)
+evals/
+
+# Not ours to publish: the paper's text and other people's material
+paper/
+review_demo/
+
+# Personal helpers and working copies
+scripts/xlsx_grep.py
+RAPOR_makale_kontrolu.html
+demo_deck/png/
+demo_deck/sheet.png

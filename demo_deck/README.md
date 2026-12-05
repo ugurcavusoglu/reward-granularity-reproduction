@@ -7,20 +7,21 @@ order they are presented. The slides carry little text; the speaker notes are th
 
 1. Our question: the course question, the two rewards, the paper's claim and what we ran
 2. How we evaluated the checkpoints: the paper's setup next to ours
-3. The two rewards can disagree: two real answers (#66, #1128), each scored both ways
+3. Which checkpoint is which? The names say "local"/"meta"; behaviour vs the paper's Table 3 says
+   "meta" = process (likely, not confirmed)
 4. Does GRPO help? The base model vs the five public checkpoints, same instruction, two-proportion z-tests
-5. Outcome or step? Our final-answer accuracy next to the paper's Table 2
-6. Accuracy by difficulty
-7. Could our setup explain the gap? Our checks
-8. Rescoring brings 3 checkpoints closer to Table 2, and 63.73% is not a possible share of 1,319
+5. Outcome or step? Step leads, in the paper's order, but 1.5-10.3 points lower
+6. Could our setup explain the lower numbers? Our checks
+7. The two rewards can disagree: two real answers (#66, #1128), each scored both ways
+8. Partial credit lands within 1.2 points of the paper for the three mixes, and 63.73% is not a possible
+   share of 1,319
 9. Our answer
 
-Reviews by a second
-model (GPT Codex) checked the numbers, quotes and claims against the data and the paper before the final
-wording.
+Reviews by a second model (GPT Codex) checked the numbers, quotes and claims against the data and the
+paper before the final wording.
 
-With `INCLUDE_TR=1` the deck adds the Turkish section after slide 4: the accuracy collapse, Turkish
-examples and, with `TR_TRAIN`, our Turkish GRPO run.
+With `INCLUDE_TR=1` the deck adds the Turkish section before the last slide: the accuracy collapse,
+Turkish examples and, with `TR_TRAIN`, our Turkish GRPO run.
 
 ## Rebuild
 

@@ -128,9 +128,9 @@ const chartBase = () => ({
     fontFace: "Calibri", valign: "middle", rowH: 0.56, border: { type: "solid", color: HEX.white, pt: 1 },
     fill: { color: HEX.panel }, objectName: "setup table" });
   const items = [["Accuracy vs Table 2", "what the models really score"],
-                 ["One answer, two scores", "accuracy vs partial credit"],
                  ["Table 2 vs the training reward", "which number did the paper report?"],
-                 ["By difficulty", "easy, medium, hard questions"]];
+                 ["English examples", "strengths and typical failures"],
+                 ["Turkish", "the same models, and our own GRPO run"]];
   items.forEach(([h, b], i) => {
     const y = 1.65 + i * 1.02;
     s.addShape(pres.shapes.RECTANGLE, { x: 8.6, y, w: 4.2, h: 0.86, fill: { color: HEX.panel }, line: { color: HEX.panel } });
@@ -153,7 +153,7 @@ const chartBase = () => ({
   s.addChart(pres.charts.BAR, [
     { name: "Paper, Table 2", labels: MODELS, values: PAPER },
     { name: "Our measured accuracy", labels: MODELS, values: ACC },
-  ], { x: 0.4, y: 1.55, w: 7.9, h: 4.95, barDir: "col", ...chartBase(), chartColors: [HEX.gray, HEX.teal],
+  ], { x: 0.4, y: 1.55, w: 7.9, h: 4.8, barDir: "col", ...chartBase(), chartColors: [HEX.gray, HEX.teal],
        valAxisMaxVal: 70, valAxisMajorUnit: 10, valAxisTitle: "test accuracy (%)", showValAxisTitle: true,
        valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10, dataLabelFormatCode: "0.0", objectName: "accuracy chart" });
   callout(s, 8.6, 1.65, 4.2, 1.45, HEX.red, "Process: 63.7 → 48.3",
@@ -162,42 +162,19 @@ const chartBase = () => ({
     "Outcome-only is the highest (53.5%), not the lowest");
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Outcome matches the paper",
     "53.5 vs 53.75: for λ = 0 the reward is the accuracy itself", false);
-  note(s, "Accuracy = final answer (\\boxed{}, else ####, else last number) within 1e-5 of the ground truth. Base model (not in the chart): 42.5% with the same prompt; the paper's 33.13% was measured without chain of thought.");
-  s.addNotes("Gray is what the paper reports, teal is what we measured. Only the outcome model agrees. The more process reward a model was trained with, the bigger the gap, and the ranking flips: outcome is best on real accuracy.");
+  s.addText([
+    { text: "Accuracy = final answer (\\boxed{}, else ####, else last number) vs the ground truth.", options: { breakLine: true } },
+    { text: "Why lower? Not our setup: ", options: { bold: true } },
+    { text: "the most lenient scorer (\"answer anywhere in the text\") lifts process only to 58.7; Mac/MLX and Colab/vLLM agree within 1.5; only 13 of 1,319 process answers hit the token limit; the raw prompt beats the chat template (50.0 vs 45.3). Decoding is not stated in the paper; we use greedy. What does explain it: next slide." },
+  ], { x: 0.55, y: 6.38, w: 12.2, h: 0.55, fontSize: 9, color: C.accent5, margin: 0, valign: "top", isTextBox: true,
+       objectName: "footnote" });
+  s.addNotes("Gray is what the paper reports, teal is what we measured. Only the outcome model agrees. The more process reward a model was trained with, the bigger the gap, and the ranking flips: outcome is best on real accuracy. The obvious question is whether our setup is the problem. The footnote lists what we tested: a more lenient scorer, a second machine and library, truncation and the prompt format. None of them closes the gap. The paper does not state its decoding settings, so that one stays open.");
 }
 
-// ---------------- Slide 3: one answer, two scores ----------------
+// ---------------- Slide 3: Table 2 vs training reward ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 2, "One answer, two scores",
-    "A real answer of the process model (test question #1128) · scored by final answer and by the step reward");
-  s.addShape(pres.shapes.RECTANGLE, { x: 0.55, y: 1.6, w: 7.7, h: 0.95, fill: { color: HEX.panel }, line: { color: HEX.panel } });
-  s.addText([{ text: "Question  ", options: { bold: true } },
-             { text: "Liam is 16 years old now. Two years ago, Liam's age was twice the age of Vince. How old is Vince now?" }],
-    { x: 0.7, y: 1.65, w: 7.4, h: 0.85, fontSize: 13, color: HEX.text, valign: "middle", margin: 0, isTextBox: true });
-  const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
-  const ok = (t) => ({ text: t, options: { color: HEX.green, bold: true, align: "center" } });
-  const bad = (t) => ({ text: t, options: { color: HEX.red, bold: true, align: "center" } });
-  s.addTable([
-    [H("Reference step"), H("Model wrote"), H("Match")],
-    ["16 − 2 = 14", { text: "16 − 2 = 14", options: { align: "center" } }, ok("✓")],
-    ["14 / 2 = 7", { text: "14 / 2 = 7", options: { align: "center" } }, ok("✓")],
-    ["7 + 2 = 9", { text: "(missing)", options: { align: "center", color: HEX.gray } }, bad("✗")],
-    [{ text: "Final answer: 9", options: { bold: true } }, bad("7"), bad("✗")],
-  ], { x: 0.55, y: 2.8, w: 7.7, colW: [2.9, 2.9, 1.9], fontSize: 14, color: HEX.text, valign: "middle", rowH: 0.62,
-       border: { type: "solid", color: HEX.white, pt: 1 }, fill: { color: HEX.panel }, objectName: "step table" });
-  callout(s, 8.6, 1.6, 4.2, 1.5, HEX.red, "Accuracy: 0", "The final answer is wrong (7 instead of 9)");
-  callout(s, 8.6, 3.25, 4.2, 1.5, HEX.teal, "Process reward: 0.67", "2 of 3 reference steps appear in the answer");
-  callout(s, 8.6, 4.9, 4.2, 1.3, HEX.panel, "Same answer, different number",
-    "A table built from the reward counts this answer as two-thirds right", false);
-  note(s, "Process reward (paper Eq. 1, our reading): share of the reference <<calc>> results found among the model's step results, ×0.95 if it writes > 1.5× the reference step count.");
-  s.addNotes("This is why the two scores differ. The model solved the first two steps and forgot the last one. Accuracy gives zero. The process reward gives 0.67. Averaged over the test set, process-trained models score far higher on reward than on accuracy.");
-}
-
-// ---------------- Slide 4: Table 2 vs training reward ----------------
-{
-  const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 3, "Table 2 tracks the training reward",
+  header(s, 2, "Table 2 tracks the training reward",
     "Same answers, scored with the reward each model was trained with (λ·process + (1−λ)·outcome)");
   const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
   const c = (t, o = {}) => ({ text: t, options: { align: "center", ...o } });
@@ -208,71 +185,33 @@ const chartBase = () => ({
       c(REWARD[i].toFixed(1), { bold: true, color: gap <= 2.5 ? HEX.green : HEX.orange }), c(ACC[i].toFixed(1))]);
   });
   s.addTable(rows, { x: 0.55, y: 1.65, w: 7.7, colW: [1.7, 0.8, 1.75, 1.8, 1.65], fontSize: 14, color: HEX.text,
-    valign: "middle", rowH: 0.62, border: { type: "solid", color: HEX.white, pt: 1 }, fill: { color: HEX.panel },
+    valign: "middle", rowH: 0.52, border: { type: "solid", color: HEX.white, pt: 1 }, fill: { color: HEX.panel },
     objectName: "reward table" });
+  // One real answer, two scores: why partial credit lifts the process-weighted numbers.
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.55, y: 4.95, w: 7.7, h: 1.4, fill: { color: HEX.panel },
+    line: { color: HEX.panel }, objectName: "example 1128" });
+  const ok = { color: HEX.green, bold: true }, bad = { color: HEX.red, bold: true };
+  s.addText([
+    { text: "One answer, two scores · process model, test #1128", options: { bold: true, color: HEX.text, breakLine: true } },
+    { text: "Liam is 16 now. Two years ago he was twice Vince's age. How old is Vince now?", options: { color: HEX.gray, breakLine: true } },
+    { text: "16 − 2 = 14 ✓   14 / 2 = 7 ✓   7 + 2 = 9 missing ✗   → answers 7 (correct: 9)", options: { fontFace: "Courier New", fontSize: 11, color: HEX.text, breakLine: true } },
+    { text: "Accuracy 0", options: bad }, { text: "  ·  ", options: { color: HEX.gray } },
+    { text: "process reward 0.67", options: ok }, { text: " (2 of 3 reference steps found)", options: { color: HEX.text } },
+  ], { x: 0.7, y: 5.0, w: 7.4, h: 1.3, fontSize: 12, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 3 });
   callout(s, 8.6, 1.65, 4.2, 1.45, HEX.green, "4 of 5 within 2.2 points",
     "The paper's numbers follow the mean training reward, not accuracy");
   callout(s, 8.6, 3.25, 4.2, 1.45, HEX.orange, "Hybrid 0.1 is the exception",
     "52.8 vs 49.3: the paper's \"anomaly\" does not show up in our numbers");
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Why this can happen",
     "Fig. 4 calls the curves \"validation accuracy\"; VERL's validation score is the mean of the reward function", false);
-  note(s, "Green = within 2.5 points of Table 2. Our step matcher is a reconstruction; the authors' exact matcher may differ slightly.", 5.6);
-  s.addNotes("If we score the same answers with the training reward, the paper's numbers come back for four of the five models. Our reading: Table 2 reports the mean validation reward that VERL logs, which for process-weighted models includes partial credit. Hybrid 0.1 does not fit, so we say 'likely', not 'certainly'.");
+  note(s, "Green = within 2.5 points of Table 2. Process reward (paper Eq. 1, our reading): share of the reference <<calc>> results found in the answer, ×0.95 if it writes > 1.5× the reference step count. Our matcher is a reconstruction.");
+  s.addNotes("The box at the bottom shows why the two scores differ. The model solved the first two steps and forgot the last one: accuracy gives zero, the process reward gives 0.67. If we score all answers with the training reward, the paper's numbers come back for four of the five models. Our reading: Table 2 reports the mean validation reward that VERL logs, which for process-weighted models includes partial credit. Hybrid 0.1 does not fit, so we say 'likely', not 'certainly'.");
 }
 
-// ---------------- Slide 4b: why are our numbers lower? ----------------
+// ---------------- Slide 4: English examples ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "Why are our numbers lower than the paper's?",
-    "Seven possible explanations for the 15-point gap of the process model, and what we did to test each");
-  const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
-  const V = (t, color) => ({ text: t, options: { bold: true, color, align: "center" } });
-  const yes = (t) => V(t, HEX.green), no = (t) => V(t, HEX.red), open = (t) => V(t, HEX.orange);
-  const B = (t) => ({ text: t, options: { bold: true } });
-  s.addTable([
-    [H("Possible explanation"), H("What we checked"), H("Verdict")],
-    [B("Table 2 reports the training reward"), "Mean reward of the same answers: within 2.2 points of Table 2 for 4 of 5 models", yes("Explains it")],
-    [B("Our scoring is too strict"), "Four looser scorers, up to \"answer anywhere in the text\": process tops out at 58.7, outcome jumps to 63.0", no("Ruled out")],
-    [B("Our hardware or library"), "Two setups (Mac/MLX and Colab/vLLM) agree within 1.5 points", no("Ruled out")],
-    [B("Answers cut off at 1,024 tokens"), "Only 13 of 1,319 process answers hit the limit", no("Ruled out")],
-    [B("Wrong prompt format"), "Chat template vs raw prompt on 64 questions: raw is better (50.0 vs 45.3); we use raw", no("Ruled out")],
-    [B("Not the paper's checkpoints"), "Names match the 5 settings; outcome reproduces Table 2 (53.5 vs 53.75)", open("Unlikely")],
-    [B("Different decoding"), "The paper does not state it; we use greedy, the usual choice for evaluation", open("Not tested")],
-  ], { x: 0.55, y: 1.6, w: 12.25, colW: [3.4, 7.05, 1.8], fontSize: 12, color: HEX.text, valign: "middle", rowH: 0.6,
-       border: { type: "solid", color: HEX.white, pt: 1 }, fill: { color: HEX.panel }, objectName: "explanations table" });
-  note(s, "Sources: results/colab_l4/summary.csv, lenient_scoring.csv, results/mlx_mac/summary.md (pilot) in the project repository.");
-  s.addNotes("The obvious question is whether our setup is the problem. We tested each explanation we could think of. Looser scoring, a different machine, truncation and the prompt format all fail to close the gap. The one explanation that reproduces the paper's numbers is that Table 2 reports the mean training reward. Two things remain open: we cannot prove the checkpoints are the authors', and the paper does not state its decoding settings.");
-}
-
-// ---------------- Slide 5: by difficulty ----------------
-{
-  const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 4, "By difficulty",
-    "Accuracy by the number of solution steps (the paper's difficulty definition) · all 1,319 test questions");
-  const series = [
-    { name: "Process", labels: TIERS, values: TIER_ACC.Process },
-    { name: "Outcome", labels: TIERS, values: TIER_ACC.Outcome },
-  ];
-  const colors = [HEX.teal, HEX.orange];
-  if (TIER_ACC.Base[0] !== null) { series.unshift({ name: "Base (no RL)", labels: TIERS, values: TIER_ACC.Base }); colors.unshift(HEX.gray); }
-  s.addChart(pres.charts.BAR, series, { x: 0.4, y: 1.55, w: 7.9, h: 4.95, barDir: "col", ...chartBase(),
-    chartColors: colors, valAxisMaxVal: 80, valAxisMajorUnit: 10, dataLabelFormatCode: "0.0",
-    valAxisTitle: "test accuracy (%)", showValAxisTitle: true, valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10,
-    objectName: "difficulty chart" });
-  callout(s, 8.6, 1.65, 4.2, 1.45, HEX.orange, "Outcome ≥ process at every level",
-    "+4.4 easy, +5.5 medium, +7.4 hard");
-  callout(s, 8.6, 3.25, 4.2, 1.45, HEX.red, "Hard: process ≤ untrained base",
-    "23.3% vs 27.3% for the base model (within noise); outcome adds only +3.4");
-  callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Small hard group",
-    "Only 150 hard questions: ±7 points 95% CI there", false);
-  note(s, "Steps = non-empty solution lines before \"####\" in the reference answer; our split gives 697 / 472 / 150 (paper: 696 / 472 / 151).");
-  s.addNotes("The paper argues process rewards help on harder, longer problems. On final-answer accuracy we see the opposite: outcome is ahead at every difficulty level, by the most on hard questions, though that group is small.");
-}
-
-// ---------------- Slide 6: English examples ----------------
-{
-  const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 5, "English: two right, two wrong",
+  header(s, 3, "English: two right, two wrong",
     "Real answers of the process model (λ = 1) on GSM8K test questions · top: strengths · bottom: typical failures (failing line in red)");
   const W = 6.0, H = 2.45, X2 = 6.78, Y1 = 1.55, Y2 = 4.12;
   exampleCard(s, 0.55, Y1, W, H, { tag: "✓ Clean multi-step solution · #36", color: HEX.green,
@@ -295,15 +234,15 @@ const chartBase = () => ({
   s.addNotes("Strengths first: the model writes clear multi-step solutions, and sometimes finds its own valid route. But look at #66: the answer is right, yet the process reward is only 0.2, because its intermediate numbers differ from the reference solution. Then two typical failures: fluent steps that misread the question, or drop a fact and flip a relation. Another one we saw: #679 sets up a ratio as 36/36 instead of 36/6.");
 }
 
-// ---------------- Turkish section (only with INCLUDE_TR=1) ----------------
+// ---------------- Turkish section (slides 5-7; INCLUDE_TR=0 leaves it out) ----------------
 const TR_LABELS = ["Base (no RL)", "Process", "Hybrid 0.9", "Hybrid 0.5", "Hybrid 0.1", "Outcome"];
 const EN_ALL = [BASE_ACC, ...ACC.slice(0, 4), ACC[4]];
 const TR_ALL = [2.58, 3.94, 4.62, 4.78, 4.32, 4.78];
 // Our own Turkish run, filled after training: { acc_tr, acc_en, steps, curve: [[step, reward, acc], ...] }
 const TR_TRAIN = process.env.TR_TRAIN ? JSON.parse(require("fs").readFileSync(process.env.TR_TRAIN, "utf8")) : null;
-if (process.env.INCLUDE_TR === "1") {
+if (process.env.INCLUDE_TR !== "0") {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, 6, "Turkish: the same models collapse",
+  header(s, 4, "Turkish: the same models collapse",
     "Same 1,319 questions in Turkish (NovusResearch/gsm8k-Translated-TR) · scored against the English answers");
   s.addChart(pres.charts.BAR, [
     { name: "English", labels: TR_LABELS, values: EN_ALL },
@@ -323,7 +262,7 @@ if (process.env.INCLUDE_TR === "1") {
 
   // Turkish examples: what the 4% looks like
   const e = pres.addSlide({ masterName: "CONTENT" });
-  header(e, 7, "Turkish: two right, two wrong",
+  header(e, 5, "Turkish: two right, two wrong",
     "Real answers of the same process model to the Turkish questions · top: the rare right answers · bottom: the usual failures");
   const W = 6.0, H = 2.45, X2 = 6.78, Y1 = 1.55, Y2 = 4.12;
   exampleCard(e, 0.55, Y1, W, H, { tag: "✓ Fluent Turkish, every step right · #251", color: HEX.green,
@@ -348,7 +287,7 @@ if (process.env.INCLUDE_TR === "1") {
 
   if (TR_TRAIN) {
     const t = pres.addSlide({ masterName: "CONTENT" });
-    header(t, 8, "Our Turkish GRPO run",
+    header(t, 6, "Our Turkish GRPO run",
       `Qwen2.5-0.5B · paper config (GRPO, process reward, 64 × 5 rollouts, lr 1e-6, KL 0.001) · Turkish train questions · ${TR_TRAIN.steps} optimizer steps on one L4`);
     t.addChart(pres.charts.LINE, [
       { name: "Process reward (training)", labels: TR_TRAIN.curve.map((r) => String(r[0])), values: TR_TRAIN.curve.map((r) => +(100 * r[1]).toFixed(1)) },
@@ -368,7 +307,7 @@ if (process.env.INCLUDE_TR === "1") {
   }
 }
 
-// ---------------- Slide 6: takeaways ----------------
+// ---------------- Slide 8: takeaways ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
   header(s, null, "Demo takeaways", "What our re-measurement says about the paper's main claim");
@@ -376,47 +315,25 @@ if (process.env.INCLUDE_TR === "1") {
     ["Real accuracy:", "all five reward settings reach 48–53% (base model 42.5% with the same prompt); outcome-only is the highest. The 10-point process advantage does not appear."],
     ["Table 2:", "for 4 of 5 models it matches the mean training reward (within 2.2 points), so it most likely reports reward, not accuracy."],
     ["Partial credit:", "an answer with a wrong final number can still score 0.67, which lifts process-weighted scores."],
+    ["Turkish:", "the same models fall to 3–5% on the same questions in Turkish (base 2.6%): loops and switches to English." +
+      (TR_TRAIN ? ` Our 1-epoch Turkish GRPO run: ${TR_ALL[0].toFixed(1)}% → ${TR_TRAIN.acc_tr.toFixed(1)}%.` : "")],
     ["Limits of our check:", "our step matcher is a reconstruction (code not released); the checkpoints are assumed to be the authors'; one greedy run."],
   ];
   rows.forEach(([h, b], i) => {
-    const y = 1.6 + i * 1.18;
-    s.addShape(pres.shapes.RECTANGLE, { x: 0.55, y, w: 12.2, h: 1.0, fill: { color: HEX.panel }, line: { color: HEX.panel } });
-    s.addShape(pres.shapes.OVAL, { x: 0.78, y: y + 0.25, w: 0.5, h: 0.5, fill: { color: HEX.slate }, line: { color: HEX.slate } });
-    s.addText(String(i + 1), { x: 0.78, y: y + 0.25, w: 0.5, h: 0.5, align: "center", valign: "middle", bold: true,
+    const y = 1.55 + i * 0.98;
+    s.addShape(pres.shapes.RECTANGLE, { x: 0.55, y, w: 12.2, h: 0.86, fill: { color: HEX.panel }, line: { color: HEX.panel } });
+    s.addShape(pres.shapes.OVAL, { x: 0.78, y: y + 0.18, w: 0.5, h: 0.5, fill: { color: HEX.slate }, line: { color: HEX.slate } });
+    s.addText(String(i + 1), { x: 0.78, y: y + 0.18, w: 0.5, h: 0.5, align: "center", valign: "middle", bold: true,
       fontSize: 14, color: HEX.white, margin: 0, isTextBox: true });
-    s.addText([{ text: h + " ", options: { bold: true, color: i === 3 ? HEX.gray : HEX.red } },
+    s.addText([{ text: h + " ", options: { bold: true, color: i === rows.length - 1 ? HEX.gray : HEX.red } },
                { text: b, options: { color: HEX.text } }],
-      { x: 1.5, y: y + 0.1, w: 11.1, h: 0.8, fontSize: 15, valign: "middle", margin: 0, isTextBox: true });
+      { x: 1.5, y: y + 0.06, w: 11.1, h: 0.74, fontSize: 14, valign: "middle", margin: 0, isTextBox: true });
   });
   note(s, "Numbers: Google Colab L4, vLLM 0.34, greedy decoding, GSM8K test (n = 1,319), 5 December 2026.");
-  s.addNotes("Summary: on the measure most readers assume, final-answer accuracy, process rewards do not beat outcome rewards for this 0.5B model. The paper's headline numbers are most likely mean training rewards. We say 'most likely' because the step matcher is our reconstruction and one model does not fit.");
+  s.addNotes("Summary: on the measure most readers assume, final-answer accuracy, process rewards do not beat outcome rewards for this 0.5B model. The paper's headline numbers are most likely mean training rewards. In Turkish, the same small models barely work at all. We say 'most likely' because the step matcher is our reconstruction and one model does not fit.");
 }
 
-// ---------------- Backup 1: lenient scoring ----------------
-{
-  const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "Backup: could a lenient scorer explain Table 2?",
-    "Same answers, four ways to count a question as solved · all 1,319 test questions");
-  const H = (t) => ({ text: t, options: { bold: true, color: HEX.white, fill: { color: HEX.navy }, align: "center" } });
-  const c = (t, o = {}) => ({ text: t, options: { align: "center", ...o } });
-  const LENIENT = { // strict, gt = last step, gt in any step, gt anywhere in the text
-    Process: [48.3, 48.0, 51.5, 58.7], "Hybrid 0.9": [47.8, 31.3, 53.4, 59.4], "Hybrid 0.5": [50.7, 19.9, 58.0, 62.9],
-    "Hybrid 0.1": [51.9, 48.2, 54.8, 60.9], Outcome: [53.4, 21.5, 56.8, 63.0] };
-  const rows = [[H("Model"), H("Paper"), H("Final answer (ours)"), H("Answer = last step"), H("Answer in any step"),
-                 H("Answer anywhere in text"), H("Training reward")]];
-  MODELS.forEach((m, i) => rows.push([{ text: m, options: { bold: true } }, c(PAPER[i].toFixed(2)),
-    ...LENIENT[m].map((v) => c(v.toFixed(1))), c(REWARD[i].toFixed(1), { bold: true, color: HEX.teal })]));
-  s.addTable(rows, { x: 0.55, y: 1.65, w: 12.2, colW: [1.7, 1.3, 1.8, 1.8, 1.8, 2.0, 1.8], fontSize: 14,
-    color: HEX.text, valign: "middle", rowH: 0.62, border: { type: "solid", color: HEX.white, pt: 1 },
-    fill: { color: HEX.panel }, objectName: "lenient table" });
-  callout(s, 0.55, 5.6, 6.0, 0.95, HEX.red, "Even \"anywhere in the text\" fails",
-    "Process reaches 58.7, not 63.7, and outcome rises to 63.0: the ranking flips");
-  callout(s, 6.75, 5.6, 6.0, 0.95, HEX.teal, "Only the training reward fits",
-    "It reproduces the paper's numbers and order for 4 of 5 models");
-  s.addNotes("If someone asks whether our answer extraction is too strict: no way of counting final answers, even the most lenient one, gives the paper's numbers or its ranking. Only the training reward does.");
-}
-
-// ---------------- Backup 2: fair baseline ----------------
+// ---------------- Backup 1: fair baseline ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
   header(s, null, "Backup: a fair baseline",
@@ -434,6 +351,31 @@ if (process.env.INCLUDE_TR === "1") {
   callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Chain of thought alone: +9.4",
     "Part of the paper's gain comes from the prompt, not from RL", false);
   s.addNotes("Chain of thought means the model writes its steps before answering. It helps small models a lot. The paper compared a base model without it to RL models with it, so part of the reported gain is the prompt. With the same prompt everywhere, RL adds about 6 to 11 points.");
+}
+
+// ---------------- Backup 2: by difficulty ----------------
+{
+  const s = pres.addSlide({ masterName: "CONTENT" });
+  header(s, null, "Backup: by difficulty",
+    "Accuracy by the number of solution steps (the paper's difficulty definition) · all 1,319 test questions");
+  const series = [
+    { name: "Process", labels: TIERS, values: TIER_ACC.Process },
+    { name: "Outcome", labels: TIERS, values: TIER_ACC.Outcome },
+  ];
+  const colors = [HEX.teal, HEX.orange];
+  if (TIER_ACC.Base[0] !== null) { series.unshift({ name: "Base (no RL)", labels: TIERS, values: TIER_ACC.Base }); colors.unshift(HEX.gray); }
+  s.addChart(pres.charts.BAR, series, { x: 0.4, y: 1.55, w: 7.9, h: 4.95, barDir: "col", ...chartBase(),
+    chartColors: colors, valAxisMaxVal: 80, valAxisMajorUnit: 10, dataLabelFormatCode: "0.0",
+    valAxisTitle: "test accuracy (%)", showValAxisTitle: true, valAxisTitleColor: HEX.gray, valAxisTitleFontSize: 10,
+    objectName: "difficulty chart" });
+  callout(s, 8.6, 1.65, 4.2, 1.45, HEX.orange, "Outcome ≥ process at every level",
+    "+4.4 easy, +5.5 medium, +7.4 hard");
+  callout(s, 8.6, 3.25, 4.2, 1.45, HEX.red, "Hard: process ≤ untrained base",
+    "23.3% vs 27.3% for the base model (within noise); outcome adds only +3.4");
+  callout(s, 8.6, 4.85, 4.2, 1.45, HEX.panel, "Small hard group",
+    "Only 150 hard questions: ±7 points 95% CI there", false);
+  note(s, "Steps = non-empty solution lines before \"####\" in the reference answer; our split gives 697 / 472 / 150 (paper: 696 / 472 / 151).");
+  s.addNotes("The paper argues process rewards help on harder, longer problems. On final-answer accuracy we see the opposite: outcome is ahead at every difficulty level, by the most on hard questions, though that group is small.");
 }
 
 (async () => {

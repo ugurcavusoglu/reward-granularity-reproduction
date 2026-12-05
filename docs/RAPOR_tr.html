@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>F5 makale kontrolü: sonuçlar (5 Aralık 2026)</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Calibri, sans-serif; max-width: 920px; margin: 32px auto; padding: 0 20px; color: #1B2430; line-height: 1.55; }
+  h1 { font-family: Cambria, Georgia, serif; color: #14323F; margin-bottom: 4px; }
+  h2 { font-family: Cambria, Georgia, serif; color: #14323F; margin-top: 32px; border-bottom: 2px solid #EEF3F4; padding-bottom: 4px; }
+  .sub { color: #6B7785; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 15px; }
+  th { background: #14323F; color: #fff; padding: 7px 10px; text-align: center; }
+  td { background: #EEF3F4; padding: 7px 10px; text-align: center; border-bottom: 2px solid #fff; }
+  td:first-child { text-align: left; font-weight: 600; }
+  .good { color: #2E8B57; font-weight: 700; } .warn { color: #E0892B; font-weight: 700; } .bad { color: #D62828; font-weight: 700; }
+  .box { background: #EEF3F4; border-left: 5px solid #0F6B7A; padding: 10px 14px; margin: 14px 0; }
+  .box.red { border-left-color: #D62828; } .box.orange { border-left-color: #E0892B; }
+  code { background: #EEF3F4; padding: 1px 5px; border-radius: 3px; }
+  .small { color: #6B7785; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>F5 makale kontrolü: sonuçlar</h1>
+<p class="sub">Reward Granularity in RLVR (arXiv 2607.02869) · 5 Aralık 2026 · Google Colab L4, vLLM, GSM8K test (1.319 soru)</p>
+
+<div class="box">
+<b>Kısaca:</b> Yazarların yayımladığı 5 modeli aynı test kümesinde yeniden ölçtük. Son cevaba bakınca beş model de %48–53 arasında kalıyor ve outcome en yüksek çıkıyor. Makalenin Table 2'deki sayıları, 5 modelin 4'ünde modelin <b>eğitim ödülünün ortalamasıyla</b> 2,2 puan içinde örtüşüyor. Yani makale büyük ihtimalle doğruluğu değil, eğitim ödülünü raporlamış.
+</div>
+
+<h2>1. Ne yaptık?</h2>
+<ul>
+  <li><b>Eğitim yapmadık.</b> Hugging Face'teki 5 eğitilmiş Qwen2.5-0.5B modelini aldık. Hesap muhtemelen ilk yazarın, ama bu kesin değil. Yanına eğitilmemiş Qwen2.5-0.5B'yi de koyduk.</li>
+  <li>Aynı 1.319 soru ve aynı talimatı kullandık: "Let's think step by step … ####". En fazla 1.024 token üretildi, çözme yöntemi greedy.</li>
+  <li>Her cevabı iki şekilde puanladık: <b>doğruluk</b> (son cevap doğru mu) ve modelin eğitildiği <b>ödül</b> (λ·process + (1−λ)·outcome).</li>
+  <li>Ölçümü iki ayrı makinede, iki ayrı kütüphaneyle yaptık: Mac'te MLX, Colab'da vLLM. İki ölçüm arasındaki fark model başına 0,2–1,5 puan; bu, güven aralığının içinde kalıyor.</li>
+</ul>
+
+<h2>2. İngilizce sonuçlar</h2>
+<table>
+<tr><th>Model</th><th>λ</th><th>Makale (Table 2)</th><th>Bizim doğruluk</th><th>Bizim ödül ortalaması</th><th>Fark (ödül − makale)</th></tr>
+<tr><td>Process</td><td>1.0</td><td>63,73</td><td>48,3</td><td>61,5</td><td class="good">−2,2</td></tr>
+<tr><td>Hybrid 0.9</td><td>0.9</td><td>61,10</td><td>47,8</td><td>59,9</td><td class="good">−1,2</td></tr>
+<tr><td>Hybrid 0.5</td><td>0.5</td><td>57,40</td><td>50,7</td><td>57,2</td><td class="good">−0,2</td></tr>
+<tr><td>Hybrid 0.1</td><td>0.1</td><td>49,30</td><td>51,9</td><td>52,8</td><td class="warn">+3,5</td></tr>
+<tr><td>Outcome</td><td>0.0</td><td>53,75</td><td>53,5</td><td>53,5</td><td class="good">−0,3</td></tr>
+<tr><td>Base (RL yok)</td><td>–</td><td>33,13 (CoT'siz)</td><td>42,5 (CoT ile)</td><td>–</td><td>–</td></tr>
+</table>
+<p class="small">Doğruluğun %95 güven aralığı her satırda yaklaşık ±2,7 puan. Outcome modelinde ödül doğrulukla aynı şey; bu satır, ölçüm düzeneğimizin doğru çalıştığını gösteren kontrol satırı.</p>
+
+<div class="box red"><b>Process modeli:</b> makalede 63,7, gerçek doğrulukta 48,3, yani 15 puan düşük. Gerçek doğrulukta sıralama tersine dönüyor: outcome en iyi, process en kötüler arasında.</div>
+<div class="box orange"><b>Hybrid 0.1 istisna:</b> ödül 52,8, makale 49,3. Bu yüzden "makale kesinlikle ödülü raporlamış" değil, "büyük ihtimalle" diyoruz. Makalenin "hybrid 0.1 anomalisi" bizim ölçümümüzde görünmüyor.</div>
+
+<h2>3. Bizim ölçüm yöntemimiz çok mu katı?</h2>
+<p>Hayır. Aynı cevapları dört farklı, giderek gevşeyen ölçütle saydık:</p>
+<table>
+<tr><th>Model</th><th>Makale</th><th>Son cevap</th><th>Son adım = cevap</th><th>Herhangi bir adım = cevap</th><th>Cevap metnin herhangi bir yerinde</th></tr>
+<tr><td>Process</td><td>63,73</td><td>48,3</td><td>48,0</td><td>51,5</td><td>58,7</td></tr>
+<tr><td>Hybrid 0.9</td><td>61,10</td><td>47,8</td><td>31,3</td><td>53,4</td><td>59,4</td></tr>
+<tr><td>Hybrid 0.5</td><td>57,40</td><td>50,7</td><td>19,9</td><td>58,0</td><td>62,9</td></tr>
+<tr><td>Hybrid 0.1</td><td>49,30</td><td>51,9</td><td>48,2</td><td>54,8</td><td>60,9</td></tr>
+<tr><td>Outcome</td><td>53,75</td><td>53,4</td><td>21,5</td><td>56,8</td><td>63,0</td></tr>
+</table>
+<p>En gevşek ölçütle bile process 63,7'ye ulaşmıyor, outcome ise makaledekinin çok üstüne çıkıyor. Makalenin sayılarını ve sıralamasını geri getiren tek açıklama eğitim ödülü.</p>
+
+<h2>4. Adil karşılaştırma (CoT)</h2>
+<ul>
+  <li>Makale base modeli <b>CoT'siz</b>, yani "cevabı direkt söyle" diyerek ölçmüş: %33,1. RL modelleri ise adım adım düşünüyor. Bu yüzden makaledeki "+30 puan" farkın bir kısmı prompttan geliyor.</li>
+  <li>Aynı prompt kullanılınca base %42,5 çıkıyor. RL'nin gerçek katkısı: process <b>+5,8</b>, outcome <b>+10,9</b> puan.</li>
+</ul>
+
+<h2>5. Zorluğa göre</h2>
+<table>
+<tr><th>Model</th><th>Kolay (2–3 adım, 697)</th><th>Orta (4–5, 472)</th><th>Zor (6+, 150)</th></tr>
+<tr><td>Base</td><td>52,4</td><td>32,8</td><td>27,3</td></tr>
+<tr><td>Process</td><td>60,0</td><td>39,0</td><td>23,3</td></tr>
+<tr><td>Outcome</td><td>64,4</td><td>44,5</td><td>30,7</td></tr>
+</table>
+<p>Outcome her zorluk seviyesinde process'in önünde. Zor sorularda process, eğitilmemiş base modelin bile altında kalıyor, ama bu fark gürültü içinde (±7 puan).</p>
+
+<h2>6. Türkçe (ayrı bölüm, sunuma sonra eklenecek)</h2>
+<table>
+<tr><th>Model</th><th>İngilizce</th><th>Türkçe</th><th>Türkçede 1.024 token sınırına takılan</th></tr>
+<tr><td>Process</td><td>48,3</td><td class="bad">3,9</td><td>759</td></tr>
+<tr><td>Hybrid 0.9</td><td>47,8</td><td class="bad">4,6</td><td>853</td></tr>
+<tr><td>Hybrid 0.5</td><td>50,7</td><td class="bad">4,8</td><td>647</td></tr>
+<tr><td>Hybrid 0.1</td><td>51,9</td><td class="bad">4,3</td><td>605</td></tr>
+<tr><td>Outcome</td><td>53,5</td><td class="bad">4,8</td><td>700</td></tr>
+<tr><td>Base</td><td>42,5</td><td class="bad">2,6</td><td>768</td></tr>
+</table>
+<p>Türkçe sorularda modeller ya aynı satırları tekrarlayarak döngüye giriyor ya da İngilizceye geçip soruyu yanlış anlıyor. Base model de Türkçede %2,6. Yani sorun RL eğitiminden değil, modelin kendisinden geliyor. Sıradaki adım: makaledeki yöntemle (GRPO, process ödülü, aynı ayarlar) Türkçe sorularda kendi eğitimimiz. 1 epoch'luk eğitim 5 Aralık'ta Colab L4'te çalışıyor; sonuçlar <code>results/train_tr/</code> altına eklenecek.</p>
+
+<h2>7. Çekinceler</h2>
+<ul>
+  <li><b>Process ödülünün eşleştirme kodu bizim yorumumuz.</b> Yazarlar kodu yayımlamadı.</li>
+  <li><b>Modellerin yazarlara ait olduğu kesin değil.</b> Hesap adı ve model isimleri makaleyle uyuşuyor, ama doğrulanmadı.</li>
+  <li>Tek bir çalıştırma ve greedy çözme kullandık. Makale çözme yöntemini belirtmiyor.</li>
+</ul>
+
+<h2>Dosyalar</h2>
+<ul>
+  <li>Demo sunumu (İngilizce, 6 ana ve 2 yedek slayt): <code>demo_deck/G08_demo_our_check.pptx</code> ve <code>.pdf</code></li>
+  <li>Sonuç tabloları: <code>results/colab_l4/summary.csv</code> ve <code>lenient_scoring.csv</code>; Mac ölçümü <code>results/mlx_mac/</code></li>
+  <li>Kod: <code>colab/f5lib.py</code> (puanlama), <code>colab/eval_one.py</code> (değerlendirme), <code>colab/train_grpo.py</code> (eğitim)</li>
+</ul>
+</body>
+</html>

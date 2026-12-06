@@ -10,7 +10,7 @@ Before presenting it, we re-measured the five trained checkpoints that are publi
 applied the paper's training method to Turkish math questions. This repository holds the code, the raw
 outputs and the numbers, so anyone can check or extend them.
 
-![The nine demo slides](docs/img/demo_deck_overview.png)
+![The eight demo slides](docs/img/demo_deck_overview.png)
 
 ## Findings
 

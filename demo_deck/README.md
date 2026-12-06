@@ -2,20 +2,20 @@
 
 `G08_demo_our_check.pptx` / `.pdf`: our re-measurement for the demo part of our course presentation
 (8 December 2026), written for listeners who have not read the paper. It follows our topic's question (F5):
-"Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward?" Nine slides, in the
+"Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward?" Eight slides, in the
 order they are presented. The slides carry little text; the speaker notes are the spoken script.
 
 1. Our question: the course question, the two rewards, the paper's claim and what we ran
 2. How we evaluated the checkpoints: the paper's setup next to ours
 3. Which checkpoint is which? The names say "local"/"meta"; behaviour vs the paper's Table 3 says
    "meta" = process (likely, not confirmed)
-4. Does GRPO help? The base model vs the five public checkpoints, same instruction, two-proportion z-tests
-5. Outcome or step? Step leads, in the paper's order, but 1.5-10.3 points lower
-6. Could our setup explain the lower numbers? Our checks
-7. The two rewards can disagree: two real answers (#66, #1128), each scored both ways
-8. Partial credit lands within 1.2 points of the paper for the three mixes, and 63.73% is not a possible
+4. Does GRPO help? The base model vs the five public checkpoints, same instruction
+5. Outcome or step? Step leads, in the paper's order, but 1.5-10.3 points lower; the notes cover the
+   checks of our own setup (lenient scoring, the token limit)
+6. The two rewards can disagree: two real answers (#66, #1128), each scored both ways
+7. Partial credit lands within 1.2 points of the paper for the three mixes, and 63.73% is not a possible
    share of 1,319
-9. Our answer
+8. Our answer
 
 Reviews by a second model (GPT Codex) checked the numbers, quotes and claims against the data and the
 paper before the final wording.

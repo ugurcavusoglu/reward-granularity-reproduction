@@ -401,31 +401,39 @@ if (WITH_TR) {
 // ---------------- Slide 8: our answer ----------------
 {
   const s = pres.addSlide({ masterName: "CONTENT" });
-  header(s, null, "Our answer", "Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward?");
+  header(s, null, "Our answer: shown, likely, open",
+    "Does GRPO improve math accuracy in a 0.5B model? Outcome reward or step reward?");
   const rows = [
-    ["Does GRPO help?", "All 5 public checkpoints score 5 to 11 points above the base model (their training history is unverified)."],
-    ["Outcome or step?", "Step leads (53.4% vs 48.3%), the same order as the paper, if our reading of the model names is right."],
-    ["But lower than the paper:", "1.5–10.3 points; partial credit comes close for the mixes, so what its table measures needs clarification."],
-    ...(!WITH_TR ? [] : [["Turkish:", "the same models fall to 3–5% on the same questions in Turkish (base 2.6%)." +
+    [HEX.green, "Shown", "All 5 public checkpoints beat the base",
+      "By 5–11 points under the same prompt, whichever name is which; their training history is unverified."],
+    [HEX.orange, "Likely", "Outcome or step? Step leads",
+      "53.4% vs 48.3%, in the paper's order, if our reading of the model names is right."],
+    [HEX.gray, "Open", "What does the paper's Table 2 measure?",
+      "Our accuracy is 1.5–10.3 points lower; partial credit lands within 1.2 points for the 3 mixes; 63.73% is not a right-or-wrong share of 1,319."],
+    ...(!WITH_TR ? [] : [[HEX.teal, "Turkish", "The same models in Turkish",
+      "They fall to 3–5% on the same questions (base 2.6%)." +
       (TR_TRAIN ? ` Our Turkish GRPO run: ${TR_ALL[0].toFixed(1)}% → ${TR_TRAIN.acc_tr.toFixed(1)}%.` : "")]]),
   ];
-  const step = WITH_TR ? 1.05 : 1.35;
-  rows.forEach(([h, b], i) => {
-    const y = 1.65 + i * step;
-    s.addShape(pres.shapes.RECTANGLE, { x: 0.55, y, w: 12.2, h: step - 0.15, fill: { color: HEX.panel }, line: { color: HEX.panel } });
-    s.addShape(pres.shapes.OVAL, { x: 0.8, y: y + (step - 0.15) / 2 - 0.28, w: 0.56, h: 0.56, fill: { color: HEX.teal }, line: { color: HEX.teal } });
-    s.addText(String(i + 1), { x: 0.8, y: y + (step - 0.15) / 2 - 0.28, w: 0.56, h: 0.56, align: "center", valign: "middle",
+  const step = WITH_TR ? 1.05 : 1.4;
+  rows.forEach(([col, tag, h, b], i) => {
+    const y = 1.6 + i * step, rh = step - 0.15;
+    s.addShape(pres.shapes.RECTANGLE, { x: 0.55, y, w: 12.2, h: rh, fill: { color: HEX.panel }, line: { color: HEX.panel },
+      objectName: "answer " + tag });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.8, y: y + rh / 2 - 0.27, w: 1.45, h: 0.54, rectRadius: 0.27,
+      fill: { color: col }, line: { color: col } });
+    s.addText(tag, { x: 0.8, y: y + rh / 2 - 0.27, w: 1.45, h: 0.54, align: "center", valign: "middle",
       bold: true, fontSize: 16, color: HEX.white, margin: 0, isTextBox: true });
     s.addText([{ text: h, options: { bold: true, color: C.text2, breakLine: true } },
-               { text: b, options: { color: HEX.text, fontSize: 17 } }],
-      { x: 1.6, y: y + 0.08, w: 11.0, h: step - 0.31, fontSize: 19, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 3 });
+               { text: b, options: { color: HEX.text, fontSize: 16 } }],
+      { x: 2.5, y: y + 0.08, w: 10.1, h: rh - 0.16, fontSize: 19, valign: "middle", margin: 0, isTextBox: true, paraSpaceAfter: 3 });
   });
   note(s, "Limits: which checkpoint is which reward is inferred from behaviour, not confirmed; one public checkpoint per setting, not trained by us; our reward code is rebuilt from the paper; the paper does not state the evaluation prompt and decoding for its trained models.", 6.3);
   s.addNotes([
-    "To answer our question. One: does GRPO help? All five public checkpoints score 5 to 11 points above the base model, whichever name is which. We did not train them and could not verify their training history, so this compares these checkpoints.",
-    "Two: outcome or step? In our check the step reward leads, 53.4 against 48.3 percent, in the same order as the paper. This depends on our reading of the model names, which is likely but not confirmed.",
-    "Three: under that same reading, our numbers are 1.5 to 10.3 points lower than the paper's. Scoring with partial credit brings the three mixes within 1.2 points, and 63.73 percent is not a possible right-or-wrong share of 1,319. So what the paper's table measures needs clarification." + (WITH_TR ? " In Turkish, the same small models barely work at all." : ""),
-    "A lesson for us: public checkpoints without model cards are hard to reproduce from. Our limits are at the bottom. Thank you, we are happy to take questions.",
+    "To close, here is how sure we are about each answer.",
+    "Shown: all five public checkpoints beat the base model by 5 to 11 points, and that holds whichever name is which. We did not train them and could not verify their training history, so this is about these checkpoints under the same prompt.",
+    "Likely: the step reward leads, 53.4 against 48.3 percent, in the same order as the paper. This rests on our reading of the model names, which is likely but not confirmed.",
+    "Open: what the paper's Table 2 measures. Under that same reading our accuracy is 1.5 to 10.3 points lower; partial credit brings the three mixes within 1.2 points; and 63.73 percent cannot be a right-or-wrong share of 1,319. Only the authors can settle this." + (WITH_TR ? " In Turkish, the same small models barely work at all." : ""),
+    "A lesson for us: public checkpoints without model cards are hard to reproduce from. Thank you, we are happy to take questions.",
   ].join("\n\n"));
 }
 

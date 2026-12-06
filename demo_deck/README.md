@@ -15,7 +15,8 @@ order they are presented. The slides carry little text; the speaker notes are th
 6. The two rewards can disagree: two real answers (#66, #1128), each scored both ways
 7. Partial credit lands within 1.2 points of the paper for the three mixes, and 63.73% is not a possible
    share of 1,319
-8. Our answer
+8. Our answer, by how sure we are: shown (all five checkpoints beat the base), likely (step leads, if the
+   mapping holds), open (what the paper's Table 2 measures)
 
 Reviews by a second model (GPT Codex) checked the numbers, quotes and claims against the data and the
 paper before the final wording.
